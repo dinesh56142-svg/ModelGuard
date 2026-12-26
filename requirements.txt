@@ -10,3 +10,4 @@ fastapi
 uvicorn
 pydantic
 pytest
+pyarrow==17.0.0
