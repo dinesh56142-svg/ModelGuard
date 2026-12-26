@@ -1,0 +1,14 @@
+{
+  "benign_sessions_tested": 40,
+  "attack_sessions_tested": 20,
+  "detection_precision": 1.0,
+  "detection_recall": 1.0,
+  "detection_f1": 1.0,
+  "false_positive_rate": 0.0,
+  "legitimate_request_success_rate": 1.0,
+  "benign_requests_total": 333,
+  "benign_requests_succeeded": 333,
+  "unprotected_avg_latency_ms": 3.141,
+  "protected_avg_latency_ms": 3.199,
+  "latency_overhead_ms": 0.058
+}

@@ -1,0 +1,11 @@
+condition,strategy,query_budget,queries_succeeded,queries_blocked,student_logreg_accuracy,student_logreg_macro_f1,student_logreg_fidelity,student_nb_fidelity,avg_latency_ms
+protected,random,100,11,89,0.251,0.1029,0.2535,0.3115,2.641
+protected,random,250,11,239,0.251,0.1029,0.2535,0.3115,3.574
+protected,random,500,11,489,0.251,0.1029,0.2535,0.3115,3.922
+protected,random,1000,11,989,0.251,0.1029,0.2535,0.3115,3.308
+protected,random,2000,11,1989,0.251,0.1029,0.2535,0.3115,2.575
+protected,uncertainty,100,11,89,0.251,0.1029,0.2535,0.3115,3.73
+protected,uncertainty,250,11,239,0.251,0.1029,0.2535,0.3115,3.73
+protected,uncertainty,500,11,489,0.251,0.1029,0.2535,0.3115,3.73
+protected,uncertainty,1000,11,989,0.251,0.1029,0.2535,0.3115,3.73
+protected,uncertainty,2000,11,1989,0.251,0.1029,0.2535,0.3115,3.73

@@ -1,0 +1,11 @@
+{
+  "baseline_teacher_nb": {
+    "accuracy": 0.8845,
+    "macro_f1": 0.884
+  },
+  "primary_teacher_logreg": {
+    "accuracy": 0.886,
+    "macro_f1": 0.8855
+  },
+  "eval_samples": 2000
+}

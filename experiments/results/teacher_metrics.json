@@ -1,0 +1,94 @@
+{
+  "random_state": 42,
+  "positive_class": "1 (benign)",
+  "class_mapping": {
+    "0": "malignant",
+    "1": "benign"
+  },
+  "confusion_matrix_order": [
+    "0 (malignant)",
+    "1 (benign)"
+  ],
+  "train_rows": 284,
+  "test_rows": 143,
+  "primary_teacher": {
+    "model": "LogisticRegression",
+    "positive_class": "1 (benign)",
+    "class_mapping": {
+      "0": "malignant",
+      "1": "benign"
+    },
+    "confusion_matrix_order": [
+      "0 (malignant)",
+      "1 (benign)"
+    ],
+    "accuracy": 0.965,
+    "precision": 0.967,
+    "recall": 0.9778,
+    "f1_score": 0.9724,
+    "per_class_metrics": {
+      "0_malignant": {
+        "precision": 0.9615,
+        "recall": 0.9434,
+        "f1_score": 0.9524,
+        "support": 53
+      },
+      "1_benign": {
+        "precision": 0.967,
+        "recall": 0.9778,
+        "f1_score": 0.9724,
+        "support": 90
+      }
+    },
+    "confusion_matrix": [
+      [
+        50,
+        3
+      ],
+      [
+        2,
+        88
+      ]
+    ]
+  },
+  "comparison_tree": {
+    "model": "DecisionTree(max_depth=4)",
+    "positive_class": "1 (benign)",
+    "class_mapping": {
+      "0": "malignant",
+      "1": "benign"
+    },
+    "confusion_matrix_order": [
+      "0 (malignant)",
+      "1 (benign)"
+    ],
+    "accuracy": 0.9301,
+    "precision": 0.9348,
+    "recall": 0.9556,
+    "f1_score": 0.9451,
+    "per_class_metrics": {
+      "0_malignant": {
+        "precision": 0.9216,
+        "recall": 0.8868,
+        "f1_score": 0.9038,
+        "support": 53
+      },
+      "1_benign": {
+        "precision": 0.9348,
+        "recall": 0.9556,
+        "f1_score": 0.9451,
+        "support": 90
+      }
+    },
+    "confusion_matrix": [
+      [
+        47,
+        6
+      ],
+      [
+        4,
+        86
+      ]
+    ]
+  }
+}
