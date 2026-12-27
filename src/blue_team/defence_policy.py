@@ -86,12 +86,13 @@ class AdaptiveDefencePolicy:
         risk_score = round(min(1.0, score), 4)
 
         high_repetition = stats["repeated_query_ratio"] >= 0.40
-        if stats["request_count"] >= 45:
+        if stats["request_count"] > 10:
             risk_category = "high"
-            defence_action = "temporary_block"
+            defence_action = "block"
             allowed = False
-            self.blocked_until[session_id] = now + 30.0
-        elif 5 < stats["request_count"] < 45:
+            if "request_count_exceeded" not in reasons:
+                reasons.append("request_count_exceeded")
+        elif 5 < stats["request_count"] <= 10:
             risk_category = "medium"
             defence_action = "monitor"
             allowed = False
