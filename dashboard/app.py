@@ -227,7 +227,7 @@ with st.sidebar:
 st.title("ModelGuard")
 
 
-@st.fragment(run_every="3s")
+@st.fragment(run_every="1s")
 def render_dashboard():
     live_logs, log_source = load_live_logs()
     if "source_type" not in live_logs.columns and not live_logs.empty:
@@ -252,7 +252,7 @@ def render_dashboard():
     filtered_logs = live_logs.copy()
     if action_filter:
         filtered_logs = filtered_logs[filtered_logs["defence_action"].isin(action_filter)]
-    st.caption(f"Live view • source: {log_source} • {len(filtered_logs)} matching requests • refreshes every 3 seconds")
+    st.caption(f"Live view • source: {log_source} • {len(filtered_logs)} matching requests • refreshes every 1 second")
 
     tab1, tab2, tab3, tab4 = st.tabs([
         "Overview",
