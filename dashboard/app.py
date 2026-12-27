@@ -6,7 +6,15 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 
-API_URL = os.getenv("MODELGUARD_API_URL", "http://127.0.0.1:8000")
+# Environment-variable / Streamlit Secrets configuration
+DEFAULT_API_URL = "http://127.0.0.1:8000"
+try:
+    API_URL = st.secrets.get(
+        "MODELGUARD_API_URL", os.getenv("MODELGUARD_API_URL", DEFAULT_API_URL)
+    ).rstrip("/")
+except Exception:
+    API_URL = os.getenv("MODELGUARD_API_URL", DEFAULT_API_URL).rstrip("/")
+
 TEACHER_METRICS_PATH = "experiments/results/teacher_metrics.json"
 COMPARISON_PATH = "experiments/results/extraction_comparison.csv"
 SUMMARY_PATH = "experiments/results/extraction_summary.csv"
@@ -151,7 +159,7 @@ st.markdown(
 with st.sidebar:
     st.markdown("### ⚡ Live API Controls")
     try:
-        health = requests.get(f"{API_URL}/health", timeout=2).json()
+        health = requests.get(f"{API_URL}/health", timeout=5).json()
         defence_on = health["defence_enabled"]
         pill_cls = "pill-on" if defence_on else "pill-off"
         pill_txt = "DEFENCE: ENABLED" if defence_on else "DEFENCE: DISABLED"
@@ -160,18 +168,18 @@ with st.sidebar:
 
         c1, c2 = st.columns(2)
         if c1.button("Enable", width="stretch"):
-            requests.post(f"{API_URL}/defence/toggle", json={"enabled": True}, timeout=2)
+            requests.post(f"{API_URL}/defence/toggle", json={"enabled": True}, timeout=5)
             st.rerun()
         if c2.button("Disable", width="stretch"):
-            requests.post(f"{API_URL}/defence/toggle", json={"enabled": False}, timeout=2)
+            requests.post(f"{API_URL}/defence/toggle", json={"enabled": False}, timeout=5)
             st.rerun()
 
         if st.button("Reset Session Counters", width="stretch"):
-            requests.post(f"{API_URL}/defence/reset", timeout=2)
+            requests.post(f"{API_URL}/defence/reset", timeout=5)
             st.success("Rolling windows reset.")
     except Exception:
         st.markdown("<span class='status-pill pill-off'>● API OFFLINE</span>", unsafe_allow_html=True)
-        st.caption("Start Uvicorn on port 8000 for live controls.")
+        st.caption(f"Could not reach `{API_URL}`.")
 
     st.divider()
     st.markdown("### 📌 Project Architecture")
@@ -358,11 +366,27 @@ with tab3:
         st.info("Run `python src/blue_team/kmeans_clustering.py` first.")
 
 with tab4:
-    if os.path.exists(LOG_PATH):
+    ldf = None
+    log_source = "Live Render API"
+    try:
+        resp = requests.get(f"{API_URL}/logs?limit=200", timeout=5)
+        if resp.ok:
+            recent = resp.json().get("recent", [])
+            if recent:
+                ldf = pd.DataFrame(recent)
+                if "allowed" in ldf.columns:
+                    ldf["allowed"] = ldf["allowed"].astype(str).str.lower().isin(["true", "1", "yes"])
+    except Exception:
+        pass
+
+    if ldf is None and os.path.exists(LOG_PATH):
         ldf = pd.read_csv(LOG_PATH)
+        log_source = "Local api_requests.csv"
+
+    if ldf is not None and not ldf.empty:
         c1, c2, c3 = st.columns(3)
         with c1:
-            kpi_card("Total Logged Requests", str(len(ldf)), "Recorded in api_requests.csv", "blue")
+            kpi_card("Total Logged Requests", str(len(ldf)), f"Source: {log_source}", "blue")
         with c2:
             kpi_card("Blocked Requests", str(int((~ldf["allowed"].astype(bool)).sum())), "Halted inline", "red")
         with c3:
@@ -379,4 +403,4 @@ with tab4:
         filtered = ldf[ldf["risk_category"].isin(risk_filter)] if risk_filter else ldf
         st.dataframe(filtered.tail(100).iloc[::-1], width="stretch", hide_index=True)
     else:
-        st.info("No API logs found yet.")
+        st.info("No API logs found yet. Send a prediction request to `/predict` on Render to see live logs here.")
