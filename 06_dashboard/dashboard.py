@@ -207,13 +207,13 @@ def normalize_logs(df):
         & (request_rates < 1.0)
     ) | repetition_mask
     block_mask = (request_counts >= 10) & (request_rates < 1.0)
-    low_fast_mask = (request_counts < 5) & (request_rates >= 1.0)
-    df.loc[enabled_mask & low_fast_mask, "defence_action"] = "allow"
-    df.loc[enabled_mask & low_fast_mask, "allowed"] = True
-    df.loc[enabled_mask & block_mask, "defence_action"] = "block"
-    df.loc[enabled_mask & block_mask, "allowed"] = False
-    df.loc[enabled_mask & monitor_mask & ~block_mask, "defence_action"] = "monitor"
-    df.loc[enabled_mask & monitor_mask & ~block_mask, "allowed"] = False
+    low_mask = request_counts < 5
+    df.loc[enabled_mask & low_mask, "defence_action"] = "allow"
+    df.loc[enabled_mask & low_mask, "allowed"] = True
+    df.loc[enabled_mask & ~low_mask & block_mask, "defence_action"] = "block"
+    df.loc[enabled_mask & ~low_mask & block_mask, "allowed"] = False
+    df.loc[enabled_mask & ~low_mask & monitor_mask & ~block_mask, "defence_action"] = "monitor"
+    df.loc[enabled_mask & ~low_mask & monitor_mask & ~block_mask, "allowed"] = False
 
     df["risk_category"] = df["defence_action"].map({
         "allow": "low",

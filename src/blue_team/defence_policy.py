@@ -56,6 +56,16 @@ class AdaptiveDefencePolicy:
                 **stats,
             }
 
+        if stats["request_count"] < 5:
+            return {
+                "risk_score": 0.0,
+                "risk_category": "low",
+                "defence_action": "allow",
+                "allowed": True,
+                "reason": "below_request_count_threshold",
+                **stats,
+            }
+
         score = 0.0
         reasons = []
 
@@ -86,11 +96,7 @@ class AdaptiveDefencePolicy:
         risk_score = round(min(1.0, score), 4)
 
         high_repetition = stats["repeated_query_ratio"] >= 0.40
-        if stats["request_count"] < 5 and stats["request_rate_per_sec"] >= 1.0:
-            risk_category = "low"
-            defence_action = "allow"
-            allowed = True
-        elif stats["request_count"] < 5 and high_repetition:
+        if stats["request_count"] < 5 and high_repetition:
             risk_category = "low"
             defence_action = "allow"
             allowed = True
