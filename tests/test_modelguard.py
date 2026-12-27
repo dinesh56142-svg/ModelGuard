@@ -149,6 +149,31 @@ def test_defence_actions_allow_monitor_block_temporary_block_and_expiry():
     assert d_after["allowed"] is True
 
 
+def test_high_repetition_is_never_allowed():
+    policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
+    repeated = [1.0] * 30
+
+    slow_monitor = None
+    for i in range(3):
+        slow_monitor = policy.evaluate_request(
+            "s_slow_repeat",
+            repeated,
+            timestamp=600.0 + i * 2.0,
+        )
+    assert slow_monitor["defence_action"] == "monitor"
+    assert slow_monitor["allowed"] is True
+
+    fast_block = None
+    for i in range(5):
+        fast_block = policy.evaluate_request(
+            "s_fast_repeat",
+            repeated,
+            timestamp=700.0 + i * 0.1,
+        )
+    assert fast_block["defence_action"] == "block"
+    assert fast_block["allowed"] is False
+
+
 def test_paired_experiment_orchestration_uses_identical_sequences():
     captured = {}
 
