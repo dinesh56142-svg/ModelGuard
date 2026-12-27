@@ -192,6 +192,21 @@ def test_request_count_above_five_is_monitored():
     assert "request_count_exceeded" in decision["reason"]
 
 
+def test_disabled_defence_allows_every_request():
+    policy = AdaptiveDefencePolicy(enabled=False, window_seconds=60.0)
+
+    for i in range(50):
+        decision = policy.evaluate_request(
+            "s_disabled",
+            [1.0] * 30,
+            timestamp=900.0 + i * 0.01,
+        )
+
+    assert decision["defence_action"] == "allow"
+    assert decision["allowed"] is True
+    assert decision["reason"] == "defence_disabled"
+
+
 def test_paired_experiment_orchestration_uses_identical_sequences():
     captured = {}
 
