@@ -519,11 +519,11 @@ def render_dashboard():
                     st.dataframe(grouped, use_container_width=True, hide_index=True)
 
             st.subheader("Live cluster sessions")
-            live_counts = grouped["cluster_risk_label"].value_counts()
+            live_risk_counts = grouped["cluster_risk_label"].value_counts()
             lc1, lc2, lc3 = st.columns(3)
-            lc1.metric("Low risk", int(live_counts.get("low_risk", 0)))
-            lc2.metric("Medium risk", int(live_counts.get("medium_risk", 0)))
-            lc3.metric("High risk", int(live_counts.get("high_risk", 0)))
+            lc1.metric("Low risk", int(live_risk_counts.get("low_risk", 0)))
+            lc2.metric("Medium risk", int(live_risk_counts.get("medium_risk", 0)))
+            lc3.metric("High risk", int(live_risk_counts.get("high_risk", 0)))
 
     with tab4:
         if filtered_logs.empty:
