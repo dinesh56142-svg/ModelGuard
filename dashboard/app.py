@@ -204,6 +204,12 @@ def normalize_logs(df):
     df.loc[enabled_mask & monitor_mask & ~block_mask, "defence_action"] = "monitor"
     df.loc[enabled_mask & monitor_mask & ~block_mask, "allowed"] = False
 
+    df["risk_category"] = df["defence_action"].map({
+        "allow": "low",
+        "monitor": "medium",
+        "block": "high",
+    }).fillna("low")
+
     if "session_id" not in df.columns:
         df["session_id"] = "unknown"
     df["session_id"] = df["session_id"].fillna("unknown").astype(str)
@@ -503,12 +509,13 @@ def render_dashboard():
         else:
             filtered = filtered_logs.copy()
             counts = live_counts(filtered)
+            risk_counts = filtered["risk_category"].value_counts() if "risk_category" in filtered.columns else pd.Series(dtype=int)
             total_logs = int(live_logs.attrs.get("total_logs", len(filtered)))
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Logged requests", f"{total_logs}", f"{len(filtered)} loaded rows")
-            c2.metric("Allow", f"{counts['allow']}", f"{counts['allow'] / len(filtered):.1%}" if len(filtered) else "0.0%", chart_data=[counts["allow"]])
-            c3.metric("Monitor", f"{counts['monitor']}", f"{counts['monitor'] / len(filtered):.1%}" if len(filtered) else "0.0%", chart_data=[counts["monitor"]])
-            c4.metric("Block", f"{counts['block']}", f"{counts['block'] / len(filtered):.1%}" if len(filtered) else "0.0%", chart_data=[counts["block"]])
+            c2.metric("Low / Allow", f"{risk_counts.get('low', 0)}", f"{counts['allow']} allow")
+            c3.metric("Medium / Monitor", f"{risk_counts.get('medium', 0)}", f"{counts['monitor']} monitor")
+            c4.metric("High / Block", f"{risk_counts.get('high', 0)}", f"{counts['block']} block")
 
             display_logs = filtered.drop(columns=["_live_row_key"], errors="ignore")
             st.dataframe(display_logs.tail(100).iloc[::-1], use_container_width=True, hide_index=True)
