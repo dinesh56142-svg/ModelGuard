@@ -445,25 +445,17 @@ def render_dashboard():
             st.info("No API logs found yet.")
         else:
             filtered = filtered_logs.copy()
-            latest = filtered.tail(100).copy()
-            latest["_live_row_key"] = (
-                latest.get("timestamp", pd.Series("", index=latest.index)).astype(str)
-                + "|"
-                + latest.get("session_id", pd.Series("", index=latest.index)).astype(str)
-                + "|"
-                + latest.get("defence_action", pd.Series("", index=latest.index)).astype(str)
-            )
-            counts = live_counts(latest)
+            counts = live_counts(filtered)
             total_logs = int(live_logs.attrs.get("total_logs", len(filtered)))
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Logged requests", f"{total_logs}", f"{len(latest['_live_row_key'].unique())} latest unique rows")
-            c2.metric("Allow", f"{counts['allow']}", f"{counts['allow'] / len(latest):.1%}" if len(latest) else "0.0%", chart_data=[counts["allow"]])
-            c3.metric("Monitor", f"{counts['monitor']}", f"{counts['monitor'] / len(latest):.1%}" if len(latest) else "0.0%", chart_data=[counts["monitor"]])
-            c4.metric("Block", f"{counts['block']}", f"{counts['block'] / len(latest):.1%}" if len(latest) else "0.0%", chart_data=[counts["block"]])
+            c1.metric("Logged requests", f"{total_logs}", f"{len(filtered)} loaded rows")
+            c2.metric("Allow", f"{counts['allow']}", f"{counts['allow'] / len(filtered):.1%}" if len(filtered) else "0.0%", chart_data=[counts["allow"]])
+            c3.metric("Monitor", f"{counts['monitor']}", f"{counts['monitor'] / len(filtered):.1%}" if len(filtered) else "0.0%", chart_data=[counts["monitor"]])
+            c4.metric("Block", f"{counts['block']}", f"{counts['block'] / len(filtered):.1%}" if len(filtered) else "0.0%", chart_data=[counts["block"]])
 
             display_logs = filtered.drop(columns=["_live_row_key"], errors="ignore")
             st.dataframe(display_logs.tail(100).iloc[::-1], use_container_width=True, hide_index=True)
-            st.caption("Metrics use the latest 100 matching rows shown in the table. Logged requests is the API lifetime total.")
+            st.caption("Metrics use every loaded matching log row (up to the 500-row API window); Logged requests is the API lifetime total.")
 
             sessions = sorted(filtered["session_id"].unique().tolist())
             session_index = {session: i for i, session in enumerate(sessions)}
