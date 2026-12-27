@@ -175,6 +175,23 @@ def test_high_repetition_requests_are_monitored():
     assert "high_repetition" in fast_monitor["reason"]
 
 
+def test_request_count_above_five_is_monitored():
+    policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
+
+    decision = None
+    for i in range(6):
+        decision = policy.evaluate_request(
+            "s_request_count",
+            [float(i)] * 30,
+            timestamp=800.0 + i * 1.0,
+        )
+
+    assert decision["request_count"] > 5
+    assert decision["defence_action"] == "monitor"
+    assert decision["allowed"] is False
+    assert "request_count_exceeded" in decision["reason"]
+
+
 def test_paired_experiment_orchestration_uses_identical_sequences():
     captured = {}
 

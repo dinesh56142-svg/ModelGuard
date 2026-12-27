@@ -169,6 +169,11 @@ def load_live_logs():
 
 def normalize_logs(df):
     df = df.copy()
+    if "request_count" not in df.columns:
+        df["request_count"] = 0
+    if "reason" not in df.columns:
+        df["reason"] = ""
+
     if "defence_action" not in df.columns:
         df["defence_action"] = "allow"
     df["defence_action"] = df["defence_action"].astype(str).str.lower()
@@ -177,6 +182,16 @@ def normalize_logs(df):
         "blocked": "block",
     })
     df.loc[~df["defence_action"].isin(["allow", "monitor", "block"]), "defence_action"] = "allow"
+
+    request_counts = pd.to_numeric(df["request_count"], errors="coerce").fillna(0)
+    reasons = df["reason"].fillna("").astype(str).str.lower()
+    monitor_mask = ((request_counts > 5) & (request_counts < 45)) | reasons.str.contains("high_repetition")
+    block_mask = request_counts >= 45
+    df.loc[monitor_mask & ~block_mask, "defence_action"] = "monitor"
+    df.loc[monitor_mask & ~block_mask, "allowed"] = False
+    df.loc[reasons.str.contains("high_repetition") & ~block_mask, "defence_action"] = "monitor"
+    df.loc[reasons.str.contains("high_repetition") & ~block_mask, "allowed"] = False
+
     if "session_id" not in df.columns:
         df["session_id"] = "unknown"
     df["session_id"] = df["session_id"].fillna("unknown").astype(str)
