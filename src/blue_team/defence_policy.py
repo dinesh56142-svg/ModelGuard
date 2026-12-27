@@ -27,6 +27,16 @@ class AdaptiveDefencePolicy:
         now = float(timestamp) if timestamp is not None else time.time()
         q_hash = hash_features(features)
 
+        if not self.enabled:
+            return {
+                "risk_score": 0.0,
+                "risk_category": "low",
+                "defence_action": "allow",
+                "allowed": True,
+                "reason": "defence_disabled",
+                **compute_session_features([]),
+            }
+
         history = [
             e for e in self.sessions[session_id]
             if (now - e["timestamp"]) <= self.window_seconds
@@ -35,16 +45,6 @@ class AdaptiveDefencePolicy:
         self.sessions[session_id] = history
 
         stats = compute_session_features(history)
-
-        if not self.enabled:
-            return {
-                "risk_score": 0.0,
-                "risk_category": "low",
-                "defence_action": "allow",
-                "allowed": True,
-                "reason": "defence_disabled",
-                **stats,
-            }
 
         if self.blocked_until.get(session_id, 0.0) > now:
             return {

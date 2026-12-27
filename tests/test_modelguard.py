@@ -296,6 +296,19 @@ def test_disabled_defence_allows_every_request():
     assert decision["reason"] == "defence_disabled"
 
 
+def test_disabled_requests_do_not_affect_enabled_window():
+    policy = AdaptiveDefencePolicy(enabled=False, window_seconds=60.0)
+    repeated = [1.0] * 30
+
+    for i in range(20):
+        policy.evaluate_request("s_toggle", repeated, timestamp=1000.0 + i * 0.1)
+
+    policy.enabled = True
+    decision = policy.evaluate_request("s_toggle", repeated, timestamp=1003.0)
+
+    assert decision["request_count"] == 1
+
+
 def test_request_count_below_five_is_allow_low():
     policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
 
