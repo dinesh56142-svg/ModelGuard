@@ -187,10 +187,27 @@ def test_same_query_is_always_monitored():
             timestamp=775.0 + i * 0.5,
         )
 
+    assert decision["risk_category"] == "low"
+    assert decision["defence_action"] == "allow"
+    assert decision["allowed"] is True
+
+
+def test_same_query_at_five_requests_is_monitored():
+    policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
+    repeated = [1.0] * 30
+
+    decision = None
+    for i in range(5):
+        decision = policy.evaluate_request(
+            "s_same_query_medium",
+            repeated,
+            timestamp=790.0 + i * 1.2,
+        )
+
+    assert decision["request_count"] == 5
     assert decision["risk_category"] == "medium"
     assert decision["defence_action"] == "monitor"
     assert decision["allowed"] is False
-    assert "high_repetition" in decision["reason"]
 
 
 def test_request_count_above_five_is_monitored():

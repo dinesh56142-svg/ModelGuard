@@ -197,7 +197,12 @@ def normalize_logs(df):
     enabled_mask = pd.Series(True, index=df.index)
     if "defence_enabled" in df.columns:
         enabled_mask = df["defence_enabled"].astype(str).str.lower().isin(["true", "1", "yes"])
-    monitor_mask = ((request_counts > 5) & (request_counts < 10) & (request_rates < 1.0)) | reasons.str.contains("high_repetition")
+    repetition_mask = (request_counts >= 5) & reasons.str.contains("high_repetition")
+    monitor_mask = (
+        (request_counts >= 5)
+        & (request_counts <= 10)
+        & (request_rates < 1.0)
+    ) | repetition_mask
     block_mask = (request_counts > 10) & (request_rates < 1.0)
     df.loc[enabled_mask & block_mask, "defence_action"] = "block"
     df.loc[enabled_mask & block_mask, "allowed"] = False
