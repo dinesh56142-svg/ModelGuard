@@ -494,26 +494,32 @@ def render_dashboard():
                     order = centers["_risk"].sort_values().index.tolist()
                     labels = {order[0]: "low_risk", order[1]: "medium_risk", order[2]: "high_risk"}
                     grouped["cluster_risk_label"] = grouped["cluster"].map(labels)
-                    fig_cluster = px.scatter(
-                        grouped,
-                        x="request_count",
-                        y="max_rate",
-                        color="cluster_risk_label",
-                        category_orders={"cluster_risk_label": ["low_risk", "medium_risk", "high_risk"]},
-                        size="max_repetition",
-                        hover_data=["session_id", "blocked_count", "max_repetition"],
-                        color_discrete_map={"low_risk": "#1d4ed8", "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]},
-                    )
-                    present_labels = set(grouped["cluster_risk_label"].dropna())
                     risk_colors = {"low_risk": "#1d4ed8", "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]}
-                    for missing_label in ["low_risk", "medium_risk", "high_risk"]:
-                        if missing_label not in present_labels:
+                    fig_cluster = go.Figure()
+                    for risk_label in ["low_risk", "medium_risk", "high_risk"]:
+                        risk_rows = grouped[grouped["cluster_risk_label"] == risk_label]
+                        if risk_rows.empty:
                             fig_cluster.add_trace(go.Scatter(
                                 x=[None], y=[None], mode="markers",
-                                marker=dict(color=risk_colors[missing_label], size=8),
-                                name=f"{missing_label} (0)",
+                                marker=dict(color=risk_colors[risk_label], size=14),
+                                name=f"{risk_label} (0)",
                                 showlegend=True,
                             ))
+                            continue
+                        fig_cluster.add_trace(go.Scatter(
+                            x=risk_rows["request_count"],
+                            y=risk_rows["max_rate"],
+                            mode="markers",
+                            marker=dict(
+                                color=risk_colors[risk_label],
+                                size=10 + 14 * risk_rows["max_repetition"].clip(0, 1),
+                                line=dict(color="#ffffff", width=1),
+                            ),
+                            name=f"{risk_label} ({len(risk_rows)})",
+                            text=risk_rows["session_id"],
+                            customdata=risk_rows[["blocked_count", "max_repetition"]].to_numpy(),
+                            hovertemplate="Session=%{text}<br>Request count=%{x}<br>Max rate=%{y}<br>Blocked=%{customdata[0]}<br>Repetition=%{customdata[1]:.2f}<extra></extra>",
+                        ))
                     st.plotly_chart(style_plot(fig_cluster, "Live K-Means session risk clusters"), use_container_width=True)
                     st.caption("Clusters sessions by volume, rate, repetition, and blocks. Labels are ordered by normalized risk centroids.")
                     st.dataframe(grouped, use_container_width=True, hide_index=True)
