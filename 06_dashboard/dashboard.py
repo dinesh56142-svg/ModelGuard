@@ -525,6 +525,7 @@ def render_dashboard():
                     st.dataframe(grouped, use_container_width=True, hide_index=True)
 
             st.subheader("Live cluster sessions")
+            st.caption("Metrics below count session points in the live K-Means plot; stored benchmark counts are shown separately above.")
             live_risk_counts = grouped["cluster_risk_label"].value_counts()
             lc1, lc2, lc3 = st.columns(3)
             lc1.metric("Low risk", int(live_risk_counts.get("low_risk", 0)))
