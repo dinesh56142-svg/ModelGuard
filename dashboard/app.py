@@ -56,28 +56,28 @@ st.markdown(
     [data-testid="stMetric"] {
         background: #111111;
         border: 1px solid #3a3a3a;
-        border-radius: 0;
+        border-radius: 8px;
         padding: .85rem 1rem;
         box-shadow: none;
     }
     [data-testid="stMetricLabel"] { color: #a8a8a8 !important; text-transform: uppercase; }
     [data-testid="stMetricValue"] { color: #d8ff3e !important; font-weight: 800; }
     [data-baseweb="tab-list"] { border-bottom: 2px solid #3a3a3a; gap: 0; }
-    [data-baseweb="tab"] { height: 2.55rem; color: #a8a8a8; border-radius: 0; }
+    [data-baseweb="tab"] { height: 2.55rem; color: #a8a8a8; border-radius: 6px 6px 0 0; }
     [data-baseweb="tab"][aria-selected="true"] { color: #090909; background: #d8ff3e; border-bottom: 2px solid #d8ff3e; }
     .stCaption { color: #a8a8a8 !important; }
-    [data-testid="stDataFrame"] { border: 1px solid #3a3a3a; border-radius: 0; overflow: hidden; }
+    [data-testid="stDataFrame"] { border: 1px solid #3a3a3a; border-radius: 8px; overflow: hidden; }
     [data-testid="stVerticalBlockBorderWrapper"] {
         background: #111111;
         border: 1px solid #3a3a3a !important;
-        border-radius: 0;
+        border-radius: 8px;
         padding: .5rem .65rem .25rem;
     }
     div.stButton > button {
         border: 1px solid #5a5a5a;
         background: #111111;
         color: #f2f2f2;
-        border-radius: 0;
+        border-radius: 6px;
         font-family: "IBM Plex Mono", monospace;
     }
     div.stButton > button:hover { border-color: #d8ff3e; color: #d8ff3e; }
