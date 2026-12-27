@@ -152,6 +152,7 @@ def load_live_logs():
             recent = payload.get("recent", []) if isinstance(payload, dict) else []
             if recent:
                 df = pd.DataFrame(recent)
+                df.attrs["total_logs"] = payload.get("total_logs", len(df))
                 return normalize_logs(df), "API"
     except Exception:
         pass
@@ -444,23 +445,25 @@ def render_dashboard():
             st.info("No API logs found yet.")
         else:
             filtered = filtered_logs.copy()
-            filtered["_live_row_key"] = (
-                filtered.get("timestamp", pd.Series("", index=filtered.index)).astype(str)
+            latest = filtered.tail(100).copy()
+            latest["_live_row_key"] = (
+                latest.get("timestamp", pd.Series("", index=latest.index)).astype(str)
                 + "|"
-                + filtered.get("session_id", pd.Series("", index=filtered.index)).astype(str)
+                + latest.get("session_id", pd.Series("", index=latest.index)).astype(str)
                 + "|"
-                + filtered.get("defence_action", pd.Series("", index=filtered.index)).astype(str)
+                + latest.get("defence_action", pd.Series("", index=latest.index)).astype(str)
             )
-            counts = live_counts(filtered)
+            counts = live_counts(latest)
+            total_logs = int(live_logs.attrs.get("total_logs", len(filtered)))
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Logged requests", f"{len(filtered)}", f"{len(filtered['_live_row_key'].unique())} unique rows")
-            c2.metric("Allow", f"{counts['allow']}", f"{counts['allow'] / len(filtered):.1%}" if len(filtered) else "0.0%")
-            c3.metric("Monitor", f"{counts['monitor']}", f"{counts['monitor'] / len(filtered):.1%}" if len(filtered) else "0.0%")
-            c4.metric("Block", f"{counts['block']}", f"{counts['block'] / len(filtered):.1%}" if len(filtered) else "0.0%")
+            c1.metric("Logged requests", f"{total_logs}", f"{len(latest['_live_row_key'].unique())} latest unique rows")
+            c2.metric("Allow", f"{counts['allow']}", f"{counts['allow'] / len(latest):.1%}" if len(latest) else "0.0%", chart_data=[counts["allow"]])
+            c3.metric("Monitor", f"{counts['monitor']}", f"{counts['monitor'] / len(latest):.1%}" if len(latest) else "0.0%", chart_data=[counts["monitor"]])
+            c4.metric("Block", f"{counts['block']}", f"{counts['block'] / len(latest):.1%}" if len(latest) else "0.0%", chart_data=[counts["block"]])
 
             display_logs = filtered.drop(columns=["_live_row_key"], errors="ignore")
             st.dataframe(display_logs.tail(100).iloc[::-1], use_container_width=True, hide_index=True)
-            st.caption("The table shows the newest matching live log rows first. Empty filters include all defence actions.")
+            st.caption("Metrics use the latest 100 matching rows shown in the table. Logged requests is the API lifetime total.")
 
             sessions = sorted(filtered["session_id"].unique().tolist())
             session_index = {session: i for i, session in enumerate(sessions)}
