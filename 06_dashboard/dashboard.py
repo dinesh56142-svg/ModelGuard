@@ -1,192 +1,406 @@
-import os
 import json
-import sqlite3
+import os
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import requests
 import streamlit as st
 
-st.set_page_config(page_title="ModelGuard Research Dashboard", layout="wide")
+# Environment-variable / Streamlit Secrets configuration
+DEFAULT_API_URL = "http://127.0.0.1:8000"
+try:
+    API_URL = st.secrets.get(
+        "MODELGUARD_API_URL", os.getenv("MODELGUARD_API_URL", DEFAULT_API_URL)
+    ).rstrip("/")
+except Exception:
+    API_URL = os.getenv("MODELGUARD_API_URL", DEFAULT_API_URL).rstrip("/")
 
-DB_PATH = "logs/modelguard.db"
+TEACHER_METRICS_PATH = "experiments/results/teacher_metrics.json"
+COMPARISON_PATH = "experiments/results/extraction_comparison.csv"
+SUMMARY_PATH = "experiments/results/extraction_summary.csv"
+CLUSTERS_PATH = "experiments/results/session_clusters.csv"
+LOG_PATH = "data/experiment_logs/api_requests.csv"
 
-@st.cache_data(ttl=5)
-def load_json(path):
-    if os.path.exists(path):
-        with open(path, "r") as f:
-            return json.load(f)
-    return None
+st.set_page_config(
+    page_title="ModelGuard — AI Security Dashboard",
+    page_icon="🛡️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
-@st.cache_data(ttl=5)
-def load_csv(path):
-    if os.path.exists(path):
-        return pd.read_csv(path)
-    return None
+# Custom SOC Dark-Mode CSS
+st.markdown(
+    """
+    <style>
+    .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
+    .hero-banner {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f3d3e 100%);
+        border: 1px solid #334155;
+        border-radius: 14px;
+        padding: 1.4rem 1.8rem;
+        margin-bottom: 1.2rem;
+    }
+    .hero-title {
+        font-size: 2rem;
+        font-weight: 800;
+        color: #f8fafc;
+        margin: 0;
+        letter-spacing: -0.02em;
+    }
+    .hero-subtitle {
+        color: #94a3b8;
+        font-size: 0.98rem;
+        margin-top: 0.35rem;
+        margin-bottom: 0;
+    }
+    .kpi-card {
+        background: #111827;
+        border: 1px solid #1f2937;
+        border-top: 3px solid #10b981;
+        border-radius: 10px;
+        padding: 1rem 1.2rem;
+        text-align: left;
+    }
+    .kpi-card.blue { border-top-color: #38bdf8; }
+    .kpi-card.amber { border-top-color: #f59e0b; }
+    .kpi-card.red { border-top-color: #ef4444; }
+    .kpi-label {
+        color: #94a3b8;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.25rem;
+    }
+    .kpi-value {
+        color: #f8fafc;
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+    .kpi-delta {
+        color: #10b981;
+        font-size: 0.82rem;
+        margin-top: 0.25rem;
+    }
+    .status-pill {
+        display: inline-block;
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-bottom: 0.6rem;
+    }
+    .pill-on { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid #059669; }
+    .pill-off { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid #dc2626; }
+    div[data-baseweb="tab-list"] {
+        gap: 0.5rem;
+        border-bottom: 1px solid #1f2937;
+    }
+    button[data-baseweb="tab"] {
+        background: #111827;
+        border-radius: 8px 8px 0 0;
+        padding: 0.55rem 1.1rem;
+        color: #94a3b8;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        background: #1e293b;
+        color: #38bdf8;
+        border-bottom: 2px solid #38bdf8;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-@st.cache_data(ttl=5)
-def load_sql_table(table_name):
-    if not os.path.exists(DB_PATH):
-        return pd.DataFrame()
-    conn = sqlite3.connect(DB_PATH)
-    df = pd.read_sql_query(f"SELECT * FROM {table_name} ORDER BY timestamp DESC", conn)
-    conn.close()
-    return df
 
-st.title("🛡️ ModelGuard: ML Model Extraction Simulation & Adaptive API Defense")
-st.caption("Controlled NLP Security Prototype | AG News 4-Class Classifier | Red Team vs. Blue Team Evaluation")
+def kpi_card(label: str, value: str, delta: str = "", accent: str = ""):
+    delta_html = f"<div class='kpi-delta'>{delta}</div>" if delta else ""
+    st.markdown(
+        f"""
+        <div class='kpi-card {accent}'>
+            <div class='kpi-label'>{label}</div>
+            <div class='kpi-value'>{value}</div>
+            {delta_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
+
+def style_plotly(fig):
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(17,24,39,0.65)",
+        font=dict(color="#e2e8f0", family="Inter, sans-serif"),
+        margin=dict(l=20, r=20, t=48, b=20),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    fig.update_xaxes(gridcolor="#1f2937")
+    fig.update_yaxes(gridcolor="#1f2937")
+    return fig
+
+
+# Hero Banner
+st.markdown(
+    """
+    <div class='hero-banner'>
+        <h1 class='hero-title'>🛡️ ModelGuard — Security Command Center</h1>
+        <p class='hero-subtitle'>
+            Model Extraction Attack Simulation &amp; Hybrid Adaptive Defence (Rule-Based Policy + K-Means Behavioural Clustering)
+            &nbsp;|&nbsp; Breast Cancer Wisconsin Dataset (569 samples, 30 features)
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# Sidebar Controls
+with st.sidebar:
+    st.markdown("### ⚡ Live API Controls")
+    try:
+        health = requests.get(f"{API_URL}/health", timeout=5).json()
+        defence_on = health["defence_enabled"]
+        pill_cls = "pill-on" if defence_on else "pill-off"
+        pill_txt = "DEFENCE: ENABLED" if defence_on else "DEFENCE: DISABLED"
+        st.markdown(f"<span class='status-pill {pill_cls}'>● {pill_txt}</span>", unsafe_allow_html=True)
+        st.caption(f"FastAPI Online • {health['num_features']} features loaded")
+
+        c1, c2 = st.columns(2)
+        if c1.button("Enable", width="stretch"):
+            requests.post(f"{API_URL}/defence/toggle", json={"enabled": True}, timeout=5)
+            st.rerun()
+        if c2.button("Disable", width="stretch"):
+            requests.post(f"{API_URL}/defence/toggle", json={"enabled": False}, timeout=5)
+            st.rerun()
+
+        if st.button("Reset Session Counters", width="stretch"):
+            requests.post(f"{API_URL}/defence/reset", timeout=5)
+            st.success("Rolling windows reset.")
+    except Exception:
+        st.markdown("<span class='status-pill pill-off'>● API OFFLINE</span>", unsafe_allow_html=True)
+        st.caption(f"Could not reach `{API_URL}`.")
+
+    st.divider()
+    st.markdown("### 📌 Project Architecture")
+    st.markdown(
+        "- **Teacher:** Logistic Regression (metrics loaded from `teacher_metrics.json`)\n"
+        "- **Baseline:** Decision Tree (`max_depth=4`)\n"
+        "- **Primary Defence:** Rolling-window rule scorer\n"
+        "- **Secondary Signal:** K-Means (`k=3`)\n"
+        "- **Split:** 50% Train / 25% Query / 25% Test"
+    )
+
+# Tabs
 tab1, tab2, tab3, tab4 = st.tabs([
-    "1. Teacher & Data Overview",
-    "2. Extraction & Fidelity Analysis (RQ1)",
-    "3. Blue Team Security Monitoring (RQ2)",
-    "4. Protected vs. Unprotected Trade-Offs (RQ3)"
+    "🎯 Teacher Baseline (E1)",
+    "⚔️ Attack vs. Defence (E2–E5)",
+    "🧠 K-Means Risk Clusters",
+    "📜 Live Request Logs",
 ])
 
-# ---------------------------------------------------------
-# TAB 1: TEACHER & DATA OVERVIEW
-# ---------------------------------------------------------
 with tab1:
-    st.subheader("Target Classifier & Data Partitioning Protocol")
-    manifest = load_json("data/data_manifest.json")
-    teacher_metrics = load_json("results/teacher_metrics.json")
+    if os.path.exists(TEACHER_METRICS_PATH):
+        with open(TEACHER_METRICS_PATH, "r", encoding="utf-8") as f:
+            metrics = json.load(f)
+        p = metrics["primary_teacher"]
+        dt = metrics["comparison_tree"]
 
-    if manifest and teacher_metrics:
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Teacher Train Split", f"{manifest['splits']['teacher_train']:,}")
-        col2.metric("Red Team Query Pool", f"{manifest['splits']['query_pool']:,}")
-        col3.metric("Held-Out Fidelity Eval", f"{manifest['splits']['fidelity_eval']:,}")
-        col4.metric("Benign Traffic Pool", f"{manifest['splits']['benign_pool']:,}")
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            kpi_card("Teacher Accuracy", f"{p['accuracy']:.2%}", f"+{(p['accuracy']-dt['accuracy'])*100:.2f}% vs Tree", "")
+        with c2:
+            kpi_card("Precision", f"{p['precision']:.2%}", "Malignant / Benign balance", "blue")
+        with c3:
+            kpi_card("Recall", f"{p['recall']:.2%}", "Low false-negative rate", "amber")
+        with c4:
+            kpi_card("F1-Score", f"{p['f1_score']:.2%}", "Held-out test set (143 rows)", "")
 
-        st.markdown("---")
-        st.subheader("Teacher Model Benchmarking (AG News 4-Class)")
-        t_df = pd.DataFrame([
-            {
-                "Model": "Baseline Teacher (TF-IDF + Multinomial NB)",
-                "Ground-Truth Accuracy": teacher_metrics["baseline_teacher_nb"]["accuracy"],
-                "Macro F1": teacher_metrics["baseline_teacher_nb"]["macro_f1"],
-            },
-            {
-                "Model": "Primary Teacher API (TF-IDF + Logistic Regression)",
-                "Ground-Truth Accuracy": teacher_metrics["primary_teacher_logreg"]["accuracy"],
-                "Macro F1": teacher_metrics["primary_teacher_logreg"]["macro_f1"],
-            }
-        ])
-        st.dataframe(t_df, use_container_width=True, hide_index=True)
+        st.write("")
+        left, right = st.columns([1.3, 1])
+        with left:
+            comp_df = pd.DataFrame([p, dt])[["model", "accuracy", "precision", "recall", "f1_score"]]
+            fig = px.bar(
+                comp_df.melt(id_vars="model", var_name="Metric", value_name="Score"),
+                x="Metric",
+                y="Score",
+                color="model",
+                barmode="group",
+                range_y=[0.88, 1.0],
+                color_discrete_map={"LogisticRegression": "#38bdf8", "DecisionTree(max_depth=4)": "#64748b"},
+                title="Logistic Regression vs. Decision Tree (max_depth=4)",
+            )
+            st.plotly_chart(style_plotly(fig), width="stretch")
 
-        fig_t = px.bar(
-            t_df.melt(id_vars="Model", var_name="Metric", value_name="Score"),
-            x="Model", y="Score", color="Metric", barmode="group",
-            range_y=[0.7, 1.0], text_auto=".4f",
-            title="Teacher Model Performance on Held-Out Evaluation Set"
-        )
-        st.plotly_chart(fig_t, use_container_width=True)
+        with right:
+            cm = p["confusion_matrix"]
+            fig_cm = go.Figure(
+                data=go.Heatmap(
+                    z=cm,
+                    x=["Pred: Malignant (0)", "Pred: Benign (1)"],
+                    y=["Actual: Malignant (0)", "Actual: Benign (1)"],
+                    text=cm,
+                    texttemplate="%{text}",
+                    textfont={"size": 20},
+                    colorscale="Tealgrn",
+                    showscale=False,
+                )
+            )
+            fig_cm.update_layout(title="Teacher Confusion Matrix (Held-Out Test)")
+            st.plotly_chart(style_plotly(fig_cm), width="stretch")
+
+        st.dataframe(comp_df, width="stretch", hide_index=True)
     else:
-        st.warning("Run Phase 1 scripts (`prepare_data.py` and `train_teacher.py`) to populate Teacher metrics.")
+        st.info("Run `python src/teacher/train_teacher.py` first.")
 
-# ---------------------------------------------------------
-# TAB 2: EXTRACTION & FIDELITY ANALYSIS (RQ1)
-# ---------------------------------------------------------
 with tab2:
-    st.subheader("RQ1: Query Strategy Comparison (Unprotected Baseline)")
-    unprot_df = load_csv("results/unprotected_experiments.csv")
+    if os.path.exists(COMPARISON_PATH):
+        df = pd.read_csv(COMPARISON_PATH)
+        summary_df = pd.read_csv(SUMMARY_PATH) if os.path.exists(SUMMARY_PATH) else None
 
-    if unprot_df is not None:
+        if summary_df is not None and not summary_df.empty:
+            off_140 = summary_df[(summary_df["mode"] == "defence_off") & (summary_df["budget"] == 140)]
+            on_140 = summary_df[(summary_df["mode"] == "defence_on") & (summary_df["budget"] == 140)]
+            c1, c2, c3, c4 = st.columns(4)
+
+            if not on_140.empty and "benign_blocked_mean" in on_140.columns:
+                benign_total_val = None
+                if "benign_total" in df.columns:
+                    bt = df[(df["mode"] == "defence_on") & (df["budget"] == 140)]["benign_total"].dropna()
+                    if not bt.empty:
+                        benign_total_val = float(bt.mean())
+                benign_blk_mean = float(on_140["benign_blocked_mean"].iloc[0])
+                if benign_total_val and benign_total_val > 0:
+                    fp_pct = (benign_blk_mean / benign_total_val) * 100.0
+                    with c1:
+                        kpi_card("Benign Blocked (Mean)", f"{benign_blk_mean:.1f} / {benign_total_val:.0f}", f"{fp_pct:.1f}% false positive rate", "")
+                else:
+                    with c1:
+                        kpi_card("Benign Blocked (Mean)", f"{benign_blk_mean:.1f}", "Benign total unavailable", "")
+            else:
+                with c1:
+                    kpi_card("Benign Blocked (Mean)", "Unavailable", "Missing summary data", "")
+
+            if not on_140.empty and "blocked_mean" in on_140.columns:
+                blk_mean = float(on_140["blocked_mean"].iloc[0])
+                blk_pct = (blk_mean / 140.0) * 100.0
+                n_seeds = int(on_140["n_seeds"].iloc[0]) if "n_seeds" in on_140.columns else 0
+                with c2:
+                    kpi_card("Budget 140 Blocked", f"{blk_mean:.1f} / 140", f"{blk_pct:.1f}% halted ({n_seeds}-seed mean)", "red")
+            else:
+                with c2:
+                    kpi_card("Budget 140 Blocked", "Unavailable", "Missing summary data", "red")
+
+            if not off_140.empty and not on_140.empty:
+                fid_drop = (float(off_140["fidelity_mean"].iloc[0]) - float(on_140["fidelity_mean"].iloc[0])) * 100.0
+                acc_drop = (float(off_140["student_acc_mean"].iloc[0]) - float(on_140["student_acc_mean"].iloc[0])) * 100.0
+                with c3:
+                    kpi_card("Fidelity Reduction", f"-{fid_drop:.2f}%", "3-seed mean at budget 140", "amber")
+                with c4:
+                    kpi_card("Student Acc Drop", f"-{acc_drop:.2f}%", "3-seed mean at budget 140", "blue")
+            else:
+                with c3:
+                    kpi_card("Fidelity Reduction", "Unavailable", "Missing budget 140 summary", "amber")
+                with c4:
+                    kpi_card("Student Acc Drop", "Unavailable", "Missing budget 140 summary", "blue")
+        else:
+            st.info("Aggregated summary (`experiments/results/extraction_summary.csv`) not found. Showing raw experiment data only.")
+
+        st.write("")
         c1, c2 = st.columns(2)
         with c1:
             fig_fid = px.line(
-                unprot_df, x="query_budget", y="student_logreg_fidelity",
-                color="strategy", markers=True,
-                title="Teacher-Student Fidelity vs. Query Budget",
-                labels={"query_budget": "Query Budget", "student_logreg_fidelity": "Fidelity (Agreement with Teacher)"}
+                df,
+                x="budget",
+                y="teacher_student_fidelity",
+                color="mode",
+                markers=True,
+                color_discrete_map={"defence_off": "#ef4444", "defence_on": "#10b981"},
+                title="Teacher–Student Fidelity vs. Query Budget",
+                labels={"budget": "Query Budget", "teacher_student_fidelity": "Fidelity"},
             )
-            fig_fid.update_yaxes(range=[0.2, 1.0])
-            st.plotly_chart(fig_fid, use_container_width=True)
-
+            st.plotly_chart(style_plotly(fig_fid), width="stretch")
         with c2:
-            fig_acc = px.line(
-                unprot_df, x="query_budget", y="student_logreg_accuracy",
-                color="strategy", markers=True,
-                title="Student Ground-Truth Accuracy vs. Query Budget",
-                labels={"query_budget": "Query Budget", "student_logreg_accuracy": "Ground-Truth Accuracy"}
+            fig_blk = px.bar(
+                df,
+                x="budget",
+                y="blocked",
+                color="mode",
+                barmode="group",
+                color_discrete_map={"defence_off": "#475569", "defence_on": "#ef4444"},
+                title="Attack Queries Blocked by ModelGuard",
+                labels={"budget": "Query Budget", "blocked": "Blocked Requests"},
             )
-            fig_acc.update_yaxes(range=[0.2, 1.0])
-            st.plotly_chart(fig_acc, use_container_width=True)
+            st.plotly_chart(style_plotly(fig_blk), width="stretch")
 
-        st.markdown("### Detailed Unprotected Extraction Results")
-        st.dataframe(unprot_df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
     else:
-        st.warning("Run `run_extraction.py --mode unprotected` to view extraction curves.")
+        st.info("Run `python src/red_team/run_experiments.py` first.")
 
-# ---------------------------------------------------------
-# TAB 3: BLUE TEAM SECURITY MONITORING (RQ2)
-# ---------------------------------------------------------
 with tab3:
-    st.subheader("RQ2: Behavioural Detection & Security Event Logs")
-    def_metrics = load_json("results/defence_metrics.json")
-    sec_df = load_sql_table("security_events")
-    req_df = load_sql_table("request_logs")
+    if os.path.exists(CLUSTERS_PATH):
+        cdf = pd.read_csv(CLUSTERS_PATH)
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            kpi_card("Low-Risk Sessions", str(int((cdf["cluster_risk_label"] == "low_risk").sum())), "Normal benign users", "")
+        with c2:
+            kpi_card("Medium-Risk Sessions", str(int((cdf["cluster_risk_label"] == "medium_risk").sum())), "Elevated burst rate", "amber")
+        with c3:
+            kpi_card("High-Risk Sessions", str(int((cdf["cluster_risk_label"] == "high_risk").sum())), "Sustained extraction", "red")
 
-    if def_metrics:
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Detection Precision", f"{def_metrics['detection_precision']:.2%}")
-        m2.metric("Detection Recall", f"{def_metrics['detection_recall']:.2%}")
-        m3.metric("Detection F1-Score", f"{def_metrics['detection_f1']:.2%}")
-        m4.metric("Benign False-Positive Rate", f"{def_metrics['false_positive_rate']:.2%}")
-
-    if not req_df.empty:
-        st.markdown("---")
-        col_a, col_b = st.columns(2)
-        with col_a:
-            status_counts = req_df.groupby(["client_type", "blocked"]).size().reset_index(name="count")
-            status_counts["status"] = status_counts["blocked"].map({0: "Allowed (200 OK)", 1: "Blocked (429)"})
-            fig_req = px.bar(
-                status_counts, x="client_type", y="count", color="status", barmode="group",
-                title="Logged API Requests by Client Type & Defence Action"
-            )
-            st.plotly_chart(fig_req, use_container_width=True)
-
-        with col_b:
-            if not sec_df.empty:
-                det_counts = sec_df["detector"].value_counts().reset_index()
-                det_counts.columns = ["Detector Layer", "Alerts Triggered"]
-                fig_det = px.pie(det_counts, names="Detector Layer", values="Alerts Triggered", title="Security Alerts by Defence Layer")
-                st.plotly_chart(fig_det, use_container_width=True)
-
-    st.markdown("### Recent Security Events (SQLite `security_events`)")
-    if not sec_df.empty:
-        st.dataframe(sec_df.head(50), use_container_width=True, hide_index=True)
-    else:
-        st.info("No security events logged yet. Run `evaluate_defence.py` or protected extraction.")
-
-# ---------------------------------------------------------
-# TAB 4: PROTECTED VS UNPROTECTED TRADE-OFFS (RQ3)
-# ---------------------------------------------------------
-with tab4:
-    st.subheader("RQ3: Extraction Mitigation vs. Legitimate User Impact")
-    unprot_df = load_csv("results/unprotected_experiments.csv")
-    prot_df = load_csv("results/protected_experiments.csv")
-    def_metrics = load_json("results/defence_metrics.json")
-
-    if def_metrics:
-        k1, k2, k3 = st.columns(3)
-        k1.metric("Legitimate Request Success Rate", f"{def_metrics['legitimate_request_success_rate']:.2%}")
-        k2.metric("Benign False-Positive Rate", f"{def_metrics['false_positive_rate']:.2%}")
-        k3.metric("Defence Latency Overhead", f"+{def_metrics['latency_overhead_ms']:.3f} ms")
-
-    if unprot_df is not None and prot_df is not None:
-        combined = pd.concat([unprot_df, prot_df], ignore_index=True)
-        combined["label"] = combined["condition"].str.capitalize() + " - " + combined["strategy"].str.capitalize()
-
-        fig_comp = px.line(
-            combined, x="query_budget", y="student_logreg_fidelity",
-            color="label", markers=True,
-            title="Extraction Fidelity: Unprotected vs. Protected API Mode",
-            labels={"query_budget": "Attempted Query Budget", "student_logreg_fidelity": "Achieved Student Fidelity"}
+        st.write("")
+        fig_k = px.scatter(
+            cdf,
+            x="request_count",
+            y="max_rate",
+            size="max_repetition" if cdf["max_repetition"].max() > 0 else None,
+            color="cluster_risk_label",
+            hover_data=["session_id", "source_type", "blocked_count"],
+            title="Session Risk Clusters (Request Volume vs. Request Rate)",
+            color_discrete_map={"low_risk": "#10b981", "medium_risk": "#f59e0b", "high_risk": "#ef4444"},
         )
-        fig_comp.update_yaxes(range=[0.0, 1.0])
-        st.plotly_chart(fig_comp, use_container_width=True)
-
-        st.markdown("### Protected Mode Extraction Table")
-        st.dataframe(prot_df, use_container_width=True, hide_index=True)
+        fig_k.update_traces(marker=dict(line=dict(width=1, color="#f8fafc")))
+        st.plotly_chart(style_plotly(fig_k), width="stretch")
+        st.dataframe(cdf, width="stretch", hide_index=True)
     else:
-        st.warning("Run both `--mode unprotected` and `--mode protected` extraction scripts to view side-by-side comparisons.")
+        st.info("Run `python src/blue_team/kmeans_clustering.py` first.")
+
+with tab4:
+    ldf = None
+    log_source = "Live Render API"
+    try:
+        resp = requests.get(f"{API_URL}/logs?limit=200", timeout=5)
+        if resp.ok:
+            recent = resp.json().get("recent", [])
+            if recent:
+                ldf = pd.DataFrame(recent)
+                if "allowed" in ldf.columns:
+                    ldf["allowed"] = ldf["allowed"].astype(str).str.lower().isin(["true", "1", "yes"])
+    except Exception:
+        pass
+
+    if ldf is None and os.path.exists(LOG_PATH):
+        ldf = pd.read_csv(LOG_PATH)
+        log_source = "Local api_requests.csv"
+
+    if ldf is not None and not ldf.empty:
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            kpi_card("Total Logged Requests", str(len(ldf)), f"Source: {log_source}", "blue")
+        with c2:
+            kpi_card("Blocked Requests", str(int((~ldf["allowed"].astype(bool)).sum())), "Halted inline", "red")
+        with c3:
+            kpi_card("High-Risk Events", str(int((ldf["risk_category"] == "high").sum())), "Risk score ≥ 0.70", "amber")
+
+        st.write("")
+        fcol1, fcol2 = st.columns([1, 2])
+        with fcol1:
+            risk_filter = st.multiselect(
+                "Filter by risk category",
+                options=sorted(ldf["risk_category"].dropna().unique().tolist()),
+                default=sorted(ldf["risk_category"].dropna().unique().tolist()),
+            )
+        filtered = ldf[ldf["risk_category"].isin(risk_filter)] if risk_filter else ldf
+        st.dataframe(filtered.tail(100).iloc[::-1], width="stretch", hide_index=True)
+    else:
+        st.info("No API logs found yet. Send a prediction request to `/predict` on Render to see live logs here.")
