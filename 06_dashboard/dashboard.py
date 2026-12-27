@@ -67,6 +67,12 @@ st.markdown(
     [data-baseweb="tab"][aria-selected="true"] { color: #f3f6f8; border-bottom: 2px solid #4c8dff; }
     .stCaption { color: #8b98a8 !important; }
     [data-testid="stDataFrame"] { border: 1px solid #242c37; border-radius: 8px; overflow: hidden; }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background: #11161d;
+        border: 1px solid #242c37 !important;
+        border-radius: 8px;
+        padding: .35rem .65rem .15rem;
+    }
     div.stButton > button {
         border: 1px solid #303946;
         background: #181e27;
@@ -223,6 +229,46 @@ st.title("ModelGuard")
 @st.fragment(run_every="3s")
 def render_dashboard():
     live_logs, log_source = load_live_logs()
+    if "source_type" not in live_logs.columns and not live_logs.empty:
+        live_logs["source_type"] = "unknown"
+    if "source_type" in live_logs.columns:
+        live_logs["source_type"] = live_logs["source_type"].fillna("unknown").astype(str)
+
+    with st.container(border=True):
+        controls = st.columns([1.15, 1.6, 1.15, .7])
+        action_options = ["allow", "monitor", "block"]
+        session_options = sorted(live_logs["session_id"].unique().tolist()) if not live_logs.empty else []
+        source_options = sorted(live_logs["source_type"].unique().tolist()) if not live_logs.empty and "source_type" in live_logs else []
+        with controls[0]:
+            action_filter = st.multiselect(
+                "Defence action", action_options, default=[], key="live_action_filter",
+                placeholder="All actions",
+            )
+        with controls[1]:
+            session_filter = st.multiselect(
+                "Session", session_options, default=[], key="live_session_filter",
+                placeholder="All sessions",
+            )
+        with controls[2]:
+            source_filter = st.multiselect(
+                "Source", source_options, default=[], key="live_source_filter",
+                placeholder="All sources",
+            )
+        with controls[3]:
+            st.write("")
+            if st.button("Reset", use_container_width=True, help="Clear all live filters"):
+                for key in ("live_action_filter", "live_session_filter", "live_source_filter"):
+                    st.session_state.pop(key, None)
+                st.rerun()
+
+    filtered_logs = live_logs.copy()
+    if action_filter:
+        filtered_logs = filtered_logs[filtered_logs["defence_action"].isin(action_filter)]
+    if session_filter:
+        filtered_logs = filtered_logs[filtered_logs["session_id"].isin(session_filter)]
+    if source_filter:
+        filtered_logs = filtered_logs[filtered_logs["source_type"].isin(source_filter)]
+    st.caption(f"Live view • source: {log_source} • {len(filtered_logs)} matching requests • refreshes every 3 seconds")
 
     tab1, tab2, tab3, tab4 = st.tabs([
         "Overview",
@@ -272,24 +318,24 @@ def render_dashboard():
             st.info("Teacher metrics file is unavailable.")
 
         st.subheader("Live traffic")
-        if live_logs.empty:
+        if filtered_logs.empty:
             st.info("No live requests are available.")
         else:
-            counts = live_counts(live_logs)
+            counts = live_counts(filtered_logs)
             l1, l2, l3, l4 = st.columns(4)
-            l1.metric("Requests", len(live_logs))
+            l1.metric("Requests", len(filtered_logs))
             l2.metric("Allow", counts["allow"])
             l3.metric("Monitor", counts["monitor"])
             l4.metric("Block", counts["block"])
 
-            if "timestamp" in live_logs.columns:
-                traffic = live_logs.copy()
+            if "timestamp" in filtered_logs.columns:
+                traffic = filtered_logs.copy()
                 traffic["_time"] = pd.to_datetime(numeric_series(traffic, "timestamp"), unit="s", errors="coerce")
                 traffic["_time"] = traffic["_time"].fillna(pd.Timestamp.now())
                 traffic["_bucket"] = traffic["_time"].dt.floor("10s")
                 trend = traffic.groupby(["_bucket", "defence_action"]).size().reset_index(name="Requests")
             else:
-                trend = live_logs.groupby("defence_action").size().reset_index(name="Requests")
+                trend = filtered_logs.groupby("defence_action").size().reset_index(name="Requests")
                 trend["_bucket"] = pd.Timestamp.now()
             fig_live = px.area(trend, x="_bucket", y="Requests", color="defence_action",
                                color_discrete_map=COLORS)
@@ -329,7 +375,7 @@ def render_dashboard():
                 st.caption("Compares benchmark blocked-query counts at each budget under both defence modes.")
 
             st.subheader("Live defence ratio")
-            counts = live_counts(live_logs)
+            counts = live_counts(filtered_logs)
             total = sum(counts.values())
             simulated = 0
             if not summary.empty:
@@ -352,17 +398,17 @@ def render_dashboard():
             st.info("Extraction benchmark data is unavailable.")
 
     with tab3:
-        if live_logs.empty:
+        if filtered_logs.empty:
             st.info("No live session data is available.")
         else:
-            grouped = live_logs.groupby("session_id", dropna=False).agg(
-                request_count=("request_count", "max") if "request_count" in live_logs.columns else ("session_id", "size"),
-                max_rate=("request_rate_per_sec", "max") if "request_rate_per_sec" in live_logs.columns else ("session_id", "size"),
-                max_repetition=("repeated_query_ratio", "max") if "repeated_query_ratio" in live_logs.columns else ("session_id", "size"),
+            grouped = filtered_logs.groupby("session_id", dropna=False).agg(
+                request_count=("request_count", "max") if "request_count" in filtered_logs.columns else ("session_id", "size"),
+                max_rate=("request_rate_per_sec", "max") if "request_rate_per_sec" in filtered_logs.columns else ("session_id", "size"),
+                max_repetition=("repeated_query_ratio", "max") if "repeated_query_ratio" in filtered_logs.columns else ("session_id", "size"),
             ).reset_index()
-            if "request_count" not in live_logs.columns:
+            if "request_count" not in filtered_logs.columns:
                 grouped["request_count"] = grouped.groupby("session_id")["session_id"].transform("size")
-            blocked = live_logs.assign(_blocked=live_logs["defence_action"].eq("block").astype(int)).groupby("session_id")["_blocked"].sum()
+            blocked = filtered_logs.assign(_blocked=filtered_logs["defence_action"].eq("block").astype(int)).groupby("session_id")["_blocked"].sum()
             grouped["blocked_count"] = grouped["session_id"].map(blocked).fillna(0)
             for col in ("request_count", "max_rate", "max_repetition", "blocked_count"):
                 grouped[col] = pd.to_numeric(grouped[col], errors="coerce").fillna(0.0)
@@ -391,15 +437,10 @@ def render_dashboard():
                 st.dataframe(grouped, use_container_width=True, hide_index=True)
 
     with tab4:
-        if live_logs.empty:
+        if filtered_logs.empty:
             st.info("No API logs found yet.")
         else:
-            actions = st.multiselect(
-                "Filter by defence_action",
-                options=["allow", "monitor", "block"],
-                default=[],
-            )
-            filtered = live_logs if not actions else live_logs[live_logs["defence_action"].isin(actions)]
+            filtered = filtered_logs
             counts = live_counts(filtered)
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Logged requests", len(filtered))
