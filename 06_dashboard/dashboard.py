@@ -171,6 +171,10 @@ def normalize_logs(df):
     if "defence_action" not in df.columns:
         df["defence_action"] = "allow"
     df["defence_action"] = df["defence_action"].astype(str).str.lower()
+    df["defence_action"] = df["defence_action"].replace({
+        "temporary_block": "block",
+        "blocked": "block",
+    })
     df.loc[~df["defence_action"].isin(["allow", "monitor", "block"]), "defence_action"] = "allow"
     if "session_id" not in df.columns:
         df["session_id"] = "unknown"
