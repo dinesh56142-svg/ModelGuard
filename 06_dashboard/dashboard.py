@@ -439,15 +439,23 @@ def render_dashboard():
         if filtered_logs.empty:
             st.info("No API logs found yet.")
         else:
-            filtered = filtered_logs
+            filtered = filtered_logs.copy()
+            filtered["_live_row_key"] = (
+                filtered.get("timestamp", pd.Series("", index=filtered.index)).astype(str)
+                + "|"
+                + filtered.get("session_id", pd.Series("", index=filtered.index)).astype(str)
+                + "|"
+                + filtered.get("defence_action", pd.Series("", index=filtered.index)).astype(str)
+            )
             counts = live_counts(filtered)
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Logged requests", len(filtered))
-            c2.metric("Allow", counts["allow"])
-            c3.metric("Monitor", counts["monitor"])
-            c4.metric("Block", counts["block"])
+            c1.metric("Logged requests", f"{len(filtered)}", f"{len(filtered['_live_row_key'].unique())} unique rows")
+            c2.metric("Allow", f"{counts['allow']}", f"{counts['allow'] / len(filtered):.1%}" if len(filtered) else "0.0%")
+            c3.metric("Monitor", f"{counts['monitor']}", f"{counts['monitor'] / len(filtered):.1%}" if len(filtered) else "0.0%")
+            c4.metric("Block", f"{counts['block']}", f"{counts['block'] / len(filtered):.1%}" if len(filtered) else "0.0%")
 
-            st.dataframe(filtered.tail(100).iloc[::-1], use_container_width=True, hide_index=True)
+            display_logs = filtered.drop(columns=["_live_row_key"], errors="ignore")
+            st.dataframe(display_logs.tail(100).iloc[::-1], use_container_width=True, hide_index=True)
             st.caption("The table shows the newest matching live log rows first. Empty filters include all defence actions.")
 
             sessions = sorted(filtered["session_id"].unique().tolist())
