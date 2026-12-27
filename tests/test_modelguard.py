@@ -175,6 +175,24 @@ def test_high_repetition_requests_are_monitored():
     assert "high_repetition" in fast_monitor["reason"]
 
 
+def test_same_query_is_always_monitored():
+    policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
+    repeated = [1.0] * 30
+
+    decision = None
+    for i in range(3):
+        decision = policy.evaluate_request(
+            "s_same_query",
+            repeated,
+            timestamp=775.0 + i * 0.5,
+        )
+
+    assert decision["risk_category"] == "medium"
+    assert decision["defence_action"] == "monitor"
+    assert decision["allowed"] is False
+    assert "high_repetition" in decision["reason"]
+
+
 def test_request_count_above_five_is_monitored():
     policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
 
