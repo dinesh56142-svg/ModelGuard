@@ -397,12 +397,13 @@ def render_live_logs():
         st.write("")
         fcol1, fcol2 = st.columns([1, 2])
         with fcol1:
-            risk_filter = st.multiselect(
-                "Filter by risk category",
-                options=sorted(ldf["risk_category"].dropna().unique().tolist()),
-                default=sorted(ldf["risk_category"].dropna().unique().tolist()),
+            action_filter = st.multiselect(
+                "Filter by defence action",
+                options=sorted(ldf["defence_action"].dropna().unique().tolist()),
+                default=[],
+                placeholder="All actions (allow / monitor / block)",
             )
-        filtered = ldf[ldf["risk_category"].isin(risk_filter)] if risk_filter else ldf
+        filtered = ldf[ldf["defence_action"].isin(action_filter)] if action_filter else ldf
         st.dataframe(filtered.tail(100).iloc[::-1], width="stretch", hide_index=True)
     else:
         st.info("No API logs found yet. Send a prediction request to `/predict` on Render to see live logs here.")
