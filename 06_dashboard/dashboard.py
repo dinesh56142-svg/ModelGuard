@@ -201,19 +201,19 @@ def normalize_logs(df):
     repetition_mask = (request_counts > 5) & (
         reasons.str.contains("high_repetition") | (repeated_ratios >= 0.40)
     )
+    low_mask = request_counts < 5
     monitor_mask = (
         (request_counts >= 5)
         & (request_counts <= 10)
         & (request_rates < 1.0)
     ) | repetition_mask
     block_mask = (request_counts >= 10) & (request_rates < 1.0)
-    low_mask = request_counts < 5
     df.loc[enabled_mask & low_mask, "defence_action"] = "allow"
     df.loc[enabled_mask & low_mask, "allowed"] = True
-    df.loc[enabled_mask & ~low_mask & block_mask, "defence_action"] = "block"
-    df.loc[enabled_mask & ~low_mask & block_mask, "allowed"] = False
-    df.loc[enabled_mask & ~low_mask & monitor_mask & ~block_mask, "defence_action"] = "monitor"
-    df.loc[enabled_mask & ~low_mask & monitor_mask & ~block_mask, "allowed"] = False
+    df.loc[enabled_mask & block_mask, "defence_action"] = "block"
+    df.loc[enabled_mask & block_mask, "allowed"] = False
+    df.loc[enabled_mask & monitor_mask & ~block_mask & ~low_mask, "defence_action"] = "monitor"
+    df.loc[enabled_mask & monitor_mask & ~block_mask & ~low_mask, "allowed"] = False
 
     df["risk_category"] = df["defence_action"].map({
         "allow": "low",
@@ -458,8 +458,7 @@ def render_dashboard():
                         stored_rates = pd.to_numeric(stored_clusters["max_rate"], errors="coerce").fillna(0)
                         stored_counts_col.loc[(stored_request_counts >= 5) & (stored_request_counts < 10) & (stored_rates < 1)] = "medium_risk"
                         stored_counts_col.loc[(stored_request_counts >= 10) & (stored_rates < 1)] = "high_risk"
-                        if "cluster_risk_label" in stored_clusters:
-                            stored_counts_col.loc[stored_request_counts >= 10] = "high_risk"
+                        stored_counts_col.loc[stored_request_counts < 5] = "low_risk"
                     stored_counts = stored_counts_col.value_counts()
                 else:
                     stored_counts = pd.Series(dtype=int)
