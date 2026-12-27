@@ -337,15 +337,30 @@ def render_dashboard():
         if COMPARISON_PATH.exists():
             comparison = pd.read_csv(COMPARISON_PATH)
             summary = pd.read_csv(SUMMARY_PATH) if SUMMARY_PATH.exists() else pd.DataFrame()
+
+            live_counts_tab2 = live_counts(filtered_logs)
+            live_total = sum(live_counts_tab2.values())
+            live_allow_ratio = live_counts_tab2["allow"] / live_total if live_total else 0.0
+            live_monitor_ratio = live_counts_tab2["monitor"] / live_total if live_total else 0.0
+            live_block_ratio = live_counts_tab2["block"] / live_total if live_total else 0.0
+
+            st.subheader("Live defence")
+            k1, k2, k3, k4 = st.columns(4)
+            k1.metric("Live requests", f"{live_total}")
+            k2.metric("Allowed", f"{live_allow_ratio:.1%}", f"{live_counts_tab2['allow']} requests")
+            k3.metric("Monitored", f"{live_monitor_ratio:.1%}", f"{live_counts_tab2['monitor']} requests")
+            k4.metric("Blocked", f"{live_block_ratio:.1%}", f"{live_counts_tab2['block']} requests")
+
+            st.subheader("Benchmark at query budget 140")
             if not summary.empty:
                 budget_140 = summary[(summary.get("budget", pd.Series(dtype=float)) == 140)]
                 if not budget_140.empty:
                     b140 = budget_140.iloc[0]
-                    k1, k2, k3, k4 = st.columns(4)
-                    k1.metric("Fidelity", f"{float(b140.get('fidelity_mean', 0)):.3f}")
-                    k2.metric("Student accuracy", f"{float(b140.get('student_acc_mean', 0)):.3f}")
-                    k3.metric("Blocked", f"{float(b140.get('blocked_mean', 0)):.1f}")
-                    k4.metric("Benign blocked", f"{float(b140.get('benign_blocked_mean', 0)):.1f}")
+                    bk1, bk2, bk3, bk4 = st.columns(4)
+                    bk1.metric("Fidelity", f"{float(b140.get('fidelity_mean', 0)):.3f}")
+                    bk2.metric("Student accuracy", f"{float(b140.get('student_acc_mean', 0)):.3f}")
+                    bk3.metric("Blocked", f"{float(b140.get('blocked_mean', 0)):.1f}")
+                    bk4.metric("Benign blocked", f"{float(b140.get('benign_blocked_mean', 0)):.1f}")
 
             c1, c2 = st.columns(2)
             with c1:
