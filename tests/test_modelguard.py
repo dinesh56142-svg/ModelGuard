@@ -183,7 +183,7 @@ def test_request_count_above_five_is_monitored():
         decision = policy.evaluate_request(
             "s_request_count",
             [float(i)] * 30,
-            timestamp=800.0 + i * 1.0,
+            timestamp=800.0 + i * 1.3,
         )
 
     assert decision["request_count"] > 5

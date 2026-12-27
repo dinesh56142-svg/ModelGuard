@@ -92,7 +92,7 @@ class AdaptiveDefencePolicy:
             allowed = False
             if "request_count_exceeded" not in reasons:
                 reasons.append("request_count_exceeded")
-        elif 5 < stats["request_count"] <= 10:
+        elif 5 < stats["request_count"] < 10 and stats["request_rate_per_sec"] < 1.0:
             risk_category = "medium"
             defence_action = "monitor"
             allowed = False
