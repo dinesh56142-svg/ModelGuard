@@ -86,19 +86,7 @@ class AdaptiveDefencePolicy:
         risk_score = round(min(1.0, score), 4)
 
         high_repetition = stats["repeated_query_ratio"] >= 0.40
-        elevated_or_high_rate = stats["request_rate_per_sec"] >= 1.5
-
-        if high_repetition and (elevated_or_high_rate or risk_score >= 0.70):
-            if stats["request_count"] >= 45:
-                risk_category = "high"
-                defence_action = "temporary_block"
-                allowed = False
-                self.blocked_until[session_id] = now + 30.0
-            else:
-                risk_category = "high"
-                defence_action = "block"
-                allowed = False
-        elif high_repetition:
+        if high_repetition:
             risk_category = "medium"
             defence_action = "monitor"
             allowed = True

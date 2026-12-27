@@ -125,15 +125,15 @@ def test_defence_actions_allow_monitor_block_temporary_block_and_expiry():
     assert d_mon["defence_action"] == "monitor"
     assert d_mon["allowed"] is True
 
-    # 3. High-rate + high repetition (score = 0.45 + 0.35 = 0.80, count < 45) -> block
+    # 3. High-rate + high repetition is governed by repetition and monitored
     for i in range(5):
         d_blk = policy.evaluate_request("s_blk", f_a, timestamp=300.0 + i * 0.1)
-    assert d_blk["defence_action"] == "block"
-    assert d_blk["allowed"] is False
+    assert d_blk["defence_action"] == "monitor"
+    assert d_blk["allowed"] is True
 
-    # 4. Sustained high volume (>= 45 requests) -> temporary_block
+    # 4. Sustained high-volume unique requests (>= 45 requests) -> temporary_block
     for i in range(46):
-        d_tmp = policy.evaluate_request("s_tmp", f_b if i % 2 else f_a, timestamp=400.0 + i * 0.1)
+        d_tmp = policy.evaluate_request("s_tmp", [float(i)] * 30, timestamp=400.0 + i * 0.1)
     assert d_tmp["defence_action"] == "temporary_block"
     assert d_tmp["allowed"] is False
 
@@ -149,7 +149,7 @@ def test_defence_actions_allow_monitor_block_temporary_block_and_expiry():
     assert d_after["allowed"] is True
 
 
-def test_high_repetition_is_never_allowed():
+def test_high_repetition_requests_are_monitored():
     policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
     repeated = [1.0] * 30
 
@@ -163,15 +163,16 @@ def test_high_repetition_is_never_allowed():
     assert slow_monitor["defence_action"] == "monitor"
     assert slow_monitor["allowed"] is True
 
-    fast_block = None
+    fast_monitor = None
     for i in range(5):
-        fast_block = policy.evaluate_request(
+        fast_monitor = policy.evaluate_request(
             "s_fast_repeat",
             repeated,
             timestamp=700.0 + i * 0.1,
         )
-    assert fast_block["defence_action"] == "block"
-    assert fast_block["allowed"] is False
+    assert fast_monitor["defence_action"] == "monitor"
+    assert fast_monitor["allowed"] is True
+    assert "high_repetition" in fast_monitor["reason"]
 
 
 def test_paired_experiment_orchestration_uses_identical_sequences():
