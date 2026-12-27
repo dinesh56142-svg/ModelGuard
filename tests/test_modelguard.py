@@ -192,7 +192,7 @@ def test_request_count_above_five_is_monitored():
     assert "request_count_exceeded" in decision["reason"]
 
 
-def test_request_count_above_ten_is_blocked():
+def test_request_count_above_ten_at_low_rate_is_blocked():
     policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
 
     decision = None
@@ -200,10 +200,11 @@ def test_request_count_above_ten_is_blocked():
         decision = policy.evaluate_request(
             "s_request_count_block",
             [float(i)] * 30,
-            timestamp=850.0 + i * 1.0,
+            timestamp=850.0 + i * 1.2,
         )
 
     assert decision["request_count"] == 11
+    assert decision["request_rate_per_sec"] < 1.0
     assert decision["defence_action"] == "block"
     assert decision["allowed"] is False
     assert "request_count_exceeded" in decision["reason"]

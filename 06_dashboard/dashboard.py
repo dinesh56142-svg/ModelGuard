@@ -173,6 +173,8 @@ def normalize_logs(df):
         df["request_count"] = 0
     if "reason" not in df.columns:
         df["reason"] = ""
+    if "request_rate_per_sec" not in df.columns:
+        df["request_rate_per_sec"] = 0.0
 
     if "defence_action" not in df.columns:
         df["defence_action"] = "allow"
@@ -190,12 +192,13 @@ def normalize_logs(df):
         df.loc[disabled_mask, "allowed"] = True
 
     request_counts = pd.to_numeric(df["request_count"], errors="coerce").fillna(0)
+    request_rates = pd.to_numeric(df["request_rate_per_sec"], errors="coerce").fillna(0)
     reasons = df["reason"].fillna("").astype(str).str.lower()
     enabled_mask = pd.Series(True, index=df.index)
     if "defence_enabled" in df.columns:
         enabled_mask = df["defence_enabled"].astype(str).str.lower().isin(["true", "1", "yes"])
     monitor_mask = ((request_counts > 5) & (request_counts <= 10)) | reasons.str.contains("high_repetition")
-    block_mask = request_counts > 10
+    block_mask = (request_counts > 10) & (request_rates < 1.0)
     df.loc[enabled_mask & block_mask, "defence_action"] = "block"
     df.loc[enabled_mask & block_mask, "allowed"] = False
     df.loc[enabled_mask & monitor_mask & ~block_mask, "defence_action"] = "monitor"
