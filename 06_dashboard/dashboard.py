@@ -438,6 +438,15 @@ def render_dashboard():
         if filtered_logs.empty:
             st.info("No live session data is available.")
         else:
+            if CLUSTERS_PATH.exists():
+                stored_clusters = pd.read_csv(CLUSTERS_PATH)
+                stored_counts = stored_clusters["cluster_risk_label"].value_counts() if "cluster_risk_label" in stored_clusters else pd.Series(dtype=int)
+                st.subheader("Stored cluster benchmark")
+                sc1, sc2, sc3 = st.columns(3)
+                sc1.metric("Low risk", int(stored_counts.get("low_risk", 0)))
+                sc2.metric("Medium risk", int(stored_counts.get("medium_risk", 0)))
+                sc3.metric("High risk", int(stored_counts.get("high_risk", 0)))
+
             grouped = filtered_logs.groupby("session_id", dropna=False).agg(
                 request_count=("request_count", "max") if "request_count" in filtered_logs.columns else ("session_id", "size"),
                 max_rate=("request_rate_per_sec", "max") if "request_rate_per_sec" in filtered_logs.columns else ("session_id", "size"),
@@ -449,6 +458,12 @@ def render_dashboard():
             grouped["blocked_count"] = grouped["session_id"].map(blocked).fillna(0)
             for col in ("request_count", "max_rate", "max_repetition", "blocked_count"):
                 grouped[col] = pd.to_numeric(grouped[col], errors="coerce").fillna(0.0)
+
+            session_actions = filtered_logs.groupby("session_id")["defence_action"].agg(
+                lambda actions: "block" if "block" in set(actions) else ("monitor" if "monitor" in set(actions) else "allow")
+            )
+            action_risk = {"allow": "low_risk", "monitor": "medium_risk", "block": "high_risk"}
+            grouped["cluster_risk_label"] = grouped["session_id"].map(session_actions).map(action_risk)
 
             if len(grouped) < 3:
                 st.info("Clustering activates at 3 or more sessions; showing raw live session points.")
@@ -502,6 +517,13 @@ def render_dashboard():
                     st.plotly_chart(style_plot(fig_cluster, "Live K-Means session risk clusters"), use_container_width=True)
                     st.caption("Clusters sessions by volume, rate, repetition, and blocks. Labels are ordered by normalized risk centroids.")
                     st.dataframe(grouped, use_container_width=True, hide_index=True)
+
+            st.subheader("Live cluster sessions")
+            live_counts = grouped["cluster_risk_label"].value_counts()
+            lc1, lc2, lc3 = st.columns(3)
+            lc1.metric("Low risk", int(live_counts.get("low_risk", 0)))
+            lc2.metric("Medium risk", int(live_counts.get("medium_risk", 0)))
+            lc3.metric("High risk", int(live_counts.get("high_risk", 0)))
 
     with tab4:
         if filtered_logs.empty:
