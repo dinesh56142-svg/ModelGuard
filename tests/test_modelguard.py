@@ -129,7 +129,7 @@ def test_defence_actions_allow_monitor_block_temporary_block_and_expiry():
     for i in range(5):
         d_blk = policy.evaluate_request("s_blk", f_a, timestamp=300.0 + i * 0.1)
     assert d_blk["defence_action"] == "monitor"
-    assert d_blk["allowed"] is True
+    assert d_blk["allowed"] is False
 
     # 4. Sustained high-volume unique requests (>= 45 requests) -> temporary_block
     for i in range(46):
@@ -161,7 +161,7 @@ def test_high_repetition_requests_are_monitored():
             timestamp=600.0 + i * 2.0,
         )
     assert slow_monitor["defence_action"] == "monitor"
-    assert slow_monitor["allowed"] is True
+    assert slow_monitor["allowed"] is False
 
     fast_monitor = None
     for i in range(5):
@@ -171,7 +171,7 @@ def test_high_repetition_requests_are_monitored():
             timestamp=700.0 + i * 0.1,
         )
     assert fast_monitor["defence_action"] == "monitor"
-    assert fast_monitor["allowed"] is True
+    assert fast_monitor["allowed"] is False
     assert "high_repetition" in fast_monitor["reason"]
 
 

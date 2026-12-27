@@ -8,7 +8,7 @@ class AdaptiveDefencePolicy:
     Rule-based primary inline defence policy with rolling per-session state.
     Risk levels & actions (no throttling/token-bucket delay is implemented):
       - low    (0.00 - 0.39): allow           (request permitted)
-      - medium (0.40 - 0.69): monitor         (request permitted, flagged for logging)
+      - medium (0.40 - 0.69): monitor         (normally permitted; high repetition is denied)
       - high   (0.70 - 1.00): block           (immediate rejection for this request)
                               temporary_block (30-second session block after volume >= 45)
     """
@@ -89,7 +89,7 @@ class AdaptiveDefencePolicy:
         if high_repetition:
             risk_category = "medium"
             defence_action = "monitor"
-            allowed = True
+            allowed = False
         elif risk_score >= 0.70:
             risk_category = "high"
             defence_action = "temporary_block" if stats["request_count"] >= 45 else "block"
