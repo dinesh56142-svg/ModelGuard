@@ -44,37 +44,37 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    :root { color-scheme: light; }
-    .stApp { background: #f7f5f0; color: #292524; }
+    :root { color-scheme: dark; }
+    .stApp { background: #0b0f14; color: #e6edf3; }
     .block-container { max-width: 1460px; padding-top: 1.35rem; }
-    [data-testid="stHeader"] { background: #f7f5f0; }
-    [data-testid="stSidebar"] { background: #efebe3; border-right: 1px solid #ded8cc; }
+    [data-testid="stHeader"] { background: #0b0f14; }
+    [data-testid="stSidebar"] { background: #11161d; border-right: 1px solid #242c37; }
     [data-testid="stSidebar"] .block-container { padding-top: 1.35rem; }
     h1, h2, h3, p, span, label, div { font-family: Inter, system-ui, sans-serif; }
-    h1 { color: #292524 !important; font-size: 1.7rem !important; font-weight: 650 !important; letter-spacing: -.035em; margin-bottom: 1.2rem !important; }
-    h2, h3 { color: #44403c !important; font-weight: 600 !important; }
+    h1 { color: #f3f6f8 !important; font-size: 1.7rem !important; font-weight: 650 !important; letter-spacing: -.035em; margin-bottom: 1.2rem !important; }
+    h2, h3 { color: #d7dee6 !important; font-weight: 600 !important; }
     [data-testid="stMetric"] {
-        background: #fffdfa;
-        border: 1px solid #e2ddd3;
+        background: #131820;
+        border: 1px solid #242c37;
         border-radius: 10px;
         padding: .9rem 1rem;
-        box-shadow: 0 1px 2px rgba(68,64,60,.04);
+        box-shadow: none;
     }
-    [data-testid="stMetricLabel"] { color: #78716c !important; }
-    [data-testid="stMetricValue"] { color: #292524 !important; }
-    [data-baseweb="tab-list"] { border-bottom: 1px solid #ded8cc; gap: .35rem; }
-    [data-baseweb="tab"] { height: 2.55rem; color: #78716c; }
-    [data-baseweb="tab"][aria-selected="true"] { color: #292524; border-bottom: 2px solid #b45309; }
-    .stCaption { color: #78716c !important; }
-    [data-testid="stDataFrame"] { border: 1px solid #ded8cc; border-radius: 8px; overflow: hidden; }
+    [data-testid="stMetricLabel"] { color: #8b98a8 !important; }
+    [data-testid="stMetricValue"] { color: #f3f6f8 !important; }
+    [data-baseweb="tab-list"] { border-bottom: 1px solid #242c37; gap: .35rem; }
+    [data-baseweb="tab"] { height: 2.55rem; color: #8b98a8; }
+    [data-baseweb="tab"][aria-selected="true"] { color: #f3f6f8; border-bottom: 2px solid #4c8dff; }
+    .stCaption { color: #8b98a8 !important; }
+    [data-testid="stDataFrame"] { border: 1px solid #242c37; border-radius: 8px; overflow: hidden; }
     div.stButton > button {
-        border: 1px solid #d6d0c4;
-        background: #fffdfa;
-        color: #292524;
+        border: 1px solid #303946;
+        background: #181e27;
+        color: #d7dee6;
         border-radius: 7px;
     }
-    div.stButton > button:hover { border-color: #b45309; color: #92400e; }
-    hr { border-color: #ded8cc; }
+    div.stButton > button:hover { border-color: #4c8dff; color: #ffffff; }
+    hr { border-color: #242c37; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -83,17 +83,17 @@ st.markdown(
 
 def style_plot(fig, title=None):
     fig.update_layout(
-        template="plotly_white",
+        template="plotly_dark",
         title=title,
-        paper_bgcolor="#fffdfa",
-        plot_bgcolor="#fffdfa",
-        font=dict(family="Inter, system-ui, sans-serif", color="#292524", size=12),
+        paper_bgcolor="#131820",
+        plot_bgcolor="#131820",
+        font=dict(family="Inter, system-ui, sans-serif", color="#d7dee6", size=12),
         margin=dict(l=48, r=24, t=48, b=42),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        hoverlabel=dict(bgcolor="#292524", bordercolor="#292524", font_color="#fffdfa"),
+        hoverlabel=dict(bgcolor="#1b222d", bordercolor="#303946", font_color="#f3f6f8"),
     )
-    fig.update_xaxes(gridcolor="#eeeae2", zerolinecolor="#ded8cc", linecolor="#ded8cc")
-    fig.update_yaxes(gridcolor="#eeeae2", zerolinecolor="#ded8cc", linecolor="#ded8cc")
+    fig.update_xaxes(gridcolor="#242c37", zerolinecolor="#303946", linecolor="#303946")
+    fig.update_yaxes(gridcolor="#242c37", zerolinecolor="#303946", linecolor="#303946")
     return fig
 
 
@@ -398,15 +398,15 @@ def render_dashboard():
                 ))
             fig3d.update_layout(
                 title="Live request counts by action and session",
-                paper_bgcolor="#fffdfa",
-                plot_bgcolor="#fffdfa",
-                font=dict(family="Inter, system-ui, sans-serif", color="#292524"),
+                paper_bgcolor="#131820",
+                plot_bgcolor="#131820",
+                font=dict(family="Inter, system-ui, sans-serif", color="#d7dee6"),
                 scene=dict(
                     xaxis=dict(title="Session", tickmode="array", tickvals=list(range(len(sessions))),
                                ticktext=[str(s)[:24] for s in sessions]),
                     yaxis=dict(title="Action", tickmode="array", tickvals=[0, 1, 2], ticktext=["allow", "monitor", "block"]),
                     zaxis=dict(title="Request count"),
-                    bgcolor="#fffdfa",
+                    bgcolor="#131820",
                 ),
                 margin=dict(l=0, r=0, t=48, b=0),
             )
