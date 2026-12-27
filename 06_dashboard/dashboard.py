@@ -187,10 +187,10 @@ def normalize_logs(df):
     reasons = df["reason"].fillna("").astype(str).str.lower()
     monitor_mask = ((request_counts > 5) & (request_counts < 45)) | reasons.str.contains("high_repetition")
     block_mask = request_counts >= 45
+    df.loc[block_mask, "defence_action"] = "block"
+    df.loc[block_mask, "allowed"] = False
     df.loc[monitor_mask & ~block_mask, "defence_action"] = "monitor"
     df.loc[monitor_mask & ~block_mask, "allowed"] = False
-    df.loc[reasons.str.contains("high_repetition") & ~block_mask, "defence_action"] = "monitor"
-    df.loc[reasons.str.contains("high_repetition") & ~block_mask, "allowed"] = False
 
     if "session_id" not in df.columns:
         df["session_id"] = "unknown"
