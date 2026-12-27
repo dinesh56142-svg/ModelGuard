@@ -45,42 +45,43 @@ st.markdown(
     """
     <style>
     :root { color-scheme: dark; }
-    .stApp { background: #0b0f14; color: #e6edf3; }
-    .block-container { max-width: 1460px; padding-top: 1.35rem; }
-    [data-testid="stHeader"] { background: #0b0f14; }
-    [data-testid="stSidebar"] { background: #11161d; border-right: 1px solid #242c37; }
-    [data-testid="stSidebar"] .block-container { padding-top: 1.35rem; }
-    h1, h2, h3, p, span, label, div { font-family: Inter, system-ui, sans-serif; }
-    h1 { color: #f3f6f8 !important; font-size: 1.7rem !important; font-weight: 650 !important; letter-spacing: -.035em; margin-bottom: 1.2rem !important; }
-    h2, h3 { color: #d7dee6 !important; font-weight: 600 !important; }
+    .stApp { background: #090909; color: #f2f2f2; }
+    .block-container { max-width: 1400px; padding-top: 1rem; }
+    [data-testid="stHeader"] { background: #090909; }
+    [data-testid="stSidebar"] { background: #111111; border-right: 2px solid #343434; }
+    [data-testid="stSidebar"] .block-container { padding-top: 1.1rem; }
+    h1, h2, h3, p, span, label, div { font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace; }
+    h1 { color: #ffffff !important; font-size: 2.15rem !important; font-weight: 800 !important; letter-spacing: -.055em; text-transform: uppercase; margin-bottom: 1.35rem !important; }
+    h2, h3 { color: #ffffff !important; font-weight: 750 !important; letter-spacing: -.025em; }
     [data-testid="stMetric"] {
-        background: #131820;
-        border: 1px solid #242c37;
-        border-radius: 10px;
-        padding: .9rem 1rem;
+        background: #111111;
+        border: 1px solid #3a3a3a;
+        border-radius: 0;
+        padding: .85rem 1rem;
         box-shadow: none;
     }
-    [data-testid="stMetricLabel"] { color: #8b98a8 !important; }
-    [data-testid="stMetricValue"] { color: #f3f6f8 !important; }
-    [data-baseweb="tab-list"] { border-bottom: 1px solid #242c37; gap: .35rem; }
-    [data-baseweb="tab"] { height: 2.55rem; color: #8b98a8; }
-    [data-baseweb="tab"][aria-selected="true"] { color: #f3f6f8; border-bottom: 2px solid #4c8dff; }
-    .stCaption { color: #8b98a8 !important; }
-    [data-testid="stDataFrame"] { border: 1px solid #242c37; border-radius: 8px; overflow: hidden; }
+    [data-testid="stMetricLabel"] { color: #a8a8a8 !important; text-transform: uppercase; }
+    [data-testid="stMetricValue"] { color: #d8ff3e !important; font-weight: 800; }
+    [data-baseweb="tab-list"] { border-bottom: 2px solid #3a3a3a; gap: 0; }
+    [data-baseweb="tab"] { height: 2.55rem; color: #a8a8a8; border-radius: 0; }
+    [data-baseweb="tab"][aria-selected="true"] { color: #090909; background: #d8ff3e; border-bottom: 2px solid #d8ff3e; }
+    .stCaption { color: #a8a8a8 !important; }
+    [data-testid="stDataFrame"] { border: 1px solid #3a3a3a; border-radius: 0; overflow: hidden; }
     [data-testid="stVerticalBlockBorderWrapper"] {
-        background: #11161d;
-        border: 1px solid #242c37 !important;
-        border-radius: 8px;
-        padding: .35rem .65rem .15rem;
+        background: #111111;
+        border: 1px solid #3a3a3a !important;
+        border-radius: 0;
+        padding: .5rem .65rem .25rem;
     }
     div.stButton > button {
-        border: 1px solid #303946;
-        background: #181e27;
-        color: #d7dee6;
-        border-radius: 7px;
+        border: 1px solid #5a5a5a;
+        background: #111111;
+        color: #f2f2f2;
+        border-radius: 0;
+        font-family: "IBM Plex Mono", monospace;
     }
-    div.stButton > button:hover { border-color: #4c8dff; color: #ffffff; }
-    hr { border-color: #242c37; }
+    div.stButton > button:hover { border-color: #d8ff3e; color: #d8ff3e; }
+    hr { border-color: #3a3a3a; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -90,10 +91,10 @@ st.markdown(
 def style_plot(fig, title=None):
     fig.update_layout(
         template="plotly_dark",
-        title=dict(text=title, x=0.01, xanchor="left", font=dict(size=15, color="#f3f6f8")),
-        paper_bgcolor="#131820",
-        plot_bgcolor="#131820",
-        font=dict(family="Inter, system-ui, sans-serif", color="#b8c2cf", size=11),
+        title=dict(text=title, x=0.01, xanchor="left", font=dict(size=15, color="#ffffff")),
+        paper_bgcolor="#111111",
+        plot_bgcolor="#111111",
+        font=dict(family="IBM Plex Mono, monospace", color="#bdbdbd", size=11),
         margin=dict(l=54, r=22, t=55, b=42),
         autosize=True,
         legend=dict(
@@ -102,26 +103,26 @@ def style_plot(fig, title=None):
             y=1.01,
             xanchor="right",
             x=1,
-            bgcolor="rgba(19,24,32,0)",
+            bgcolor="rgba(17,17,17,0)",
             font=dict(size=10),
             itemsizing="constant",
         ),
-        hoverlabel=dict(bgcolor="#1b222d", bordercolor="#303946", font_color="#f3f6f8"),
+        hoverlabel=dict(bgcolor="#111111", bordercolor="#d8ff3e", font_color="#ffffff"),
     )
     fig.update_xaxes(
-        gridcolor="#242c37",
+        gridcolor="#343434",
         griddash="dot",
         zeroline=False,
-        linecolor="#303946",
+        linecolor="#5a5a5a",
         tickfont=dict(size=10, color="#8b98a8"),
         title_font=dict(size=11, color="#b8c2cf"),
         automargin=True,
     )
     fig.update_yaxes(
-        gridcolor="#242c37",
+        gridcolor="#343434",
         griddash="dot",
         zeroline=False,
-        linecolor="#303946",
+        linecolor="#5a5a5a",
         tickfont=dict(size=10, color="#8b98a8"),
         title_font=dict(size=11, color="#b8c2cf"),
         automargin=True,
@@ -235,39 +236,22 @@ def render_dashboard():
         live_logs["source_type"] = live_logs["source_type"].fillna("unknown").astype(str)
 
     with st.container(border=True):
-        controls = st.columns([1.15, 1.6, 1.15, .7])
+        controls = st.columns([3, 1])
         action_options = ["allow", "monitor", "block"]
-        session_options = sorted(live_logs["session_id"].unique().tolist()) if not live_logs.empty else []
-        source_options = sorted(live_logs["source_type"].unique().tolist()) if not live_logs.empty and "source_type" in live_logs else []
         with controls[0]:
             action_filter = st.multiselect(
                 "Defence action", action_options, default=[], key="live_action_filter",
                 placeholder="All actions",
             )
         with controls[1]:
-            session_filter = st.multiselect(
-                "Session", session_options, default=[], key="live_session_filter",
-                placeholder="All sessions",
-            )
-        with controls[2]:
-            source_filter = st.multiselect(
-                "Source", source_options, default=[], key="live_source_filter",
-                placeholder="All sources",
-            )
-        with controls[3]:
             st.write("")
             if st.button("Reset", use_container_width=True, help="Clear all live filters"):
-                for key in ("live_action_filter", "live_session_filter", "live_source_filter"):
-                    st.session_state.pop(key, None)
+                st.session_state.pop("live_action_filter", None)
                 st.rerun()
 
     filtered_logs = live_logs.copy()
     if action_filter:
         filtered_logs = filtered_logs[filtered_logs["defence_action"].isin(action_filter)]
-    if session_filter:
-        filtered_logs = filtered_logs[filtered_logs["session_id"].isin(session_filter)]
-    if source_filter:
-        filtered_logs = filtered_logs[filtered_logs["source_type"].isin(source_filter)]
     st.caption(f"Live view • source: {log_source} • {len(filtered_logs)} matching requests • refreshes every 3 seconds")
 
     tab1, tab2, tab3, tab4 = st.tabs([
@@ -473,16 +457,16 @@ def render_dashboard():
                 ))
             fig3d.update_layout(
                 title=dict(text="Live request counts by action and session", x=0.01, xanchor="left",
-                           font=dict(size=15, color="#f3f6f8")),
-                paper_bgcolor="#131820",
-                plot_bgcolor="#131820",
-                font=dict(family="Inter, system-ui, sans-serif", color="#b8c2cf", size=11),
+                           font=dict(size=15, color="#ffffff")),
+                paper_bgcolor="#111111",
+                plot_bgcolor="#111111",
+                font=dict(family="IBM Plex Mono, monospace", color="#bdbdbd", size=11),
                 scene=dict(
                     xaxis=dict(title="Session", tickmode="array", tickvals=list(range(len(sessions))),
                                ticktext=[str(s)[:24] for s in sessions]),
                     yaxis=dict(title="Action", tickmode="array", tickvals=[0, 1, 2], ticktext=["allow", "monitor", "block"]),
                     zaxis=dict(title="Request count"),
-                    bgcolor="#131820",
+                    bgcolor="#111111",
                 ),
                 legend=dict(orientation="h", yanchor="bottom", y=0.98, xanchor="right", x=1,
                             font=dict(size=10)),
