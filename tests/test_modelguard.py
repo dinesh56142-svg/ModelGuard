@@ -296,6 +296,24 @@ def test_disabled_defence_allows_every_request():
     assert decision["reason"] == "defence_disabled"
 
 
+def test_low_count_fast_requests_are_allowed_low_risk():
+    policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
+
+    decision = None
+    for i in range(4):
+        decision = policy.evaluate_request(
+            "s_low_fast",
+            [float(i)] * 30,
+            timestamp=920.0 + i * 0.5,
+        )
+
+    assert decision["request_count"] < 5
+    assert decision["request_rate_per_sec"] >= 1.0
+    assert decision["risk_category"] == "low"
+    assert decision["defence_action"] == "allow"
+    assert decision["allowed"] is True
+
+
 def test_paired_experiment_orchestration_uses_identical_sequences():
     captured = {}
 
