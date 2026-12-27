@@ -201,11 +201,12 @@ def normalize_logs(df):
     repetition_mask = (request_counts > 5) & (
         reasons.str.contains("high_repetition") | (repeated_ratios >= 0.40)
     )
-    block_mask = (request_counts >= 10) & (request_rates < 1.0)
     monitor_mask = (
-        ((request_counts >= 5) & (request_counts < 10) & (request_rates < 1.0))
-        | ((request_counts > 5) & (request_counts < 10) & repetition_mask)
-    )
+        (request_counts >= 5)
+        & (request_counts <= 10)
+        & (request_rates < 1.0)
+    ) | repetition_mask
+    block_mask = (request_counts >= 10) & (request_rates < 1.0)
     df.loc[enabled_mask & block_mask, "defence_action"] = "block"
     df.loc[enabled_mask & block_mask, "allowed"] = False
     df.loc[enabled_mask & monitor_mask & ~block_mask, "defence_action"] = "monitor"
@@ -447,7 +448,18 @@ def render_dashboard():
         else:
             if CLUSTERS_PATH.exists():
                 stored_clusters = pd.read_csv(CLUSTERS_PATH)
-                stored_counts = stored_clusters["cluster_risk_label"].value_counts() if "cluster_risk_label" in stored_clusters else pd.Series(dtype=int)
+                if not stored_clusters.empty:
+                    stored_counts_col = pd.Series("low_risk", index=stored_clusters.index)
+                    if "request_count" in stored_clusters and "max_rate" in stored_clusters:
+                        stored_request_counts = pd.to_numeric(stored_clusters["request_count"], errors="coerce").fillna(0)
+                        stored_rates = pd.to_numeric(stored_clusters["max_rate"], errors="coerce").fillna(0)
+                        stored_counts_col.loc[(stored_request_counts >= 5) & (stored_request_counts < 10) & (stored_rates < 1)] = "medium_risk"
+                        stored_counts_col.loc[(stored_request_counts >= 10) & (stored_rates < 1)] = "high_risk"
+                        if "cluster_risk_label" in stored_clusters:
+                            stored_counts_col.loc[stored_request_counts >= 10] = "high_risk"
+                    stored_counts = stored_counts_col.value_counts()
+                else:
+                    stored_counts = pd.Series(dtype=int)
                 st.subheader("Stored cluster benchmark")
                 sc1, sc2, sc3 = st.columns(3)
                 sc1.metric("Low risk", int(stored_counts.get("low_risk", 0)))
