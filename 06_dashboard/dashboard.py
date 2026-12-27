@@ -84,16 +84,50 @@ st.markdown(
 def style_plot(fig, title=None):
     fig.update_layout(
         template="plotly_dark",
-        title=title,
+        title=dict(text=title, x=0.01, xanchor="left", font=dict(size=15, color="#f3f6f8")),
         paper_bgcolor="#131820",
         plot_bgcolor="#131820",
-        font=dict(family="Inter, system-ui, sans-serif", color="#d7dee6", size=12),
-        margin=dict(l=48, r=24, t=48, b=42),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        font=dict(family="Inter, system-ui, sans-serif", color="#b8c2cf", size=11),
+        margin=dict(l=54, r=22, t=55, b=42),
+        autosize=True,
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.01,
+            xanchor="right",
+            x=1,
+            bgcolor="rgba(19,24,32,0)",
+            font=dict(size=10),
+            itemsizing="constant",
+        ),
         hoverlabel=dict(bgcolor="#1b222d", bordercolor="#303946", font_color="#f3f6f8"),
     )
-    fig.update_xaxes(gridcolor="#242c37", zerolinecolor="#303946", linecolor="#303946")
-    fig.update_yaxes(gridcolor="#242c37", zerolinecolor="#303946", linecolor="#303946")
+    fig.update_xaxes(
+        gridcolor="#242c37",
+        griddash="dot",
+        zeroline=False,
+        linecolor="#303946",
+        tickfont=dict(size=10, color="#8b98a8"),
+        title_font=dict(size=11, color="#b8c2cf"),
+        automargin=True,
+    )
+    fig.update_yaxes(
+        gridcolor="#242c37",
+        griddash="dot",
+        zeroline=False,
+        linecolor="#303946",
+        tickfont=dict(size=10, color="#8b98a8"),
+        title_font=dict(size=11, color="#b8c2cf"),
+        automargin=True,
+    )
+    for trace in fig.data:
+        if isinstance(trace, go.Bar):
+            trace.update(marker=dict(line=dict(width=0)))
+        elif isinstance(trace, go.Scatter):
+            if trace.mode and "lines" in trace.mode:
+                trace.update(line=dict(width=2.25), marker=dict(size=5, line=dict(width=0)))
+            if trace.fill:
+                trace.update(fillcolor="rgba(76,141,255,0.12)")
     return fig
 
 
@@ -397,10 +431,11 @@ def render_dashboard():
                     name=action,
                 ))
             fig3d.update_layout(
-                title="Live request counts by action and session",
+                title=dict(text="Live request counts by action and session", x=0.01, xanchor="left",
+                           font=dict(size=15, color="#f3f6f8")),
                 paper_bgcolor="#131820",
                 plot_bgcolor="#131820",
-                font=dict(family="Inter, system-ui, sans-serif", color="#d7dee6"),
+                font=dict(family="Inter, system-ui, sans-serif", color="#b8c2cf", size=11),
                 scene=dict(
                     xaxis=dict(title="Session", tickmode="array", tickvals=list(range(len(sessions))),
                                ticktext=[str(s)[:24] for s in sessions]),
@@ -408,7 +443,9 @@ def render_dashboard():
                     zaxis=dict(title="Request count"),
                     bgcolor="#131820",
                 ),
-                margin=dict(l=0, r=0, t=48, b=0),
+                legend=dict(orientation="h", yanchor="bottom", y=0.98, xanchor="right", x=1,
+                            font=dict(size=10)),
+                margin=dict(l=0, r=0, t=55, b=0),
             )
             st.plotly_chart(fig3d, use_container_width=True)
             st.caption("3D bars show request counts for each session and defence action; height is count. Drag to rotate and scroll to zoom.")
