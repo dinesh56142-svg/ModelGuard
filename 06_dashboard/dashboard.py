@@ -365,45 +365,7 @@ with tab3:
     else:
         st.info("Run `python src/blue_team/kmeans_clustering.py` first.")
 
-with tab4:
-    ldf = None
-    log_source = "Live Render API"
-    try:
-        resp = requests.get(f"{API_URL}/logs?limit=200", timeout=5)
-        if resp.ok:
-            recent = resp.json().get("recent", [])
-            if recent:
-                ldf = pd.DataFrame(recent)
-                if "allowed" in ldf.columns:
-                    ldf["allowed"] = ldf["allowed"].astype(str).str.lower().isin(["true", "1", "yes"])
-    except Exception:
-        pass
 
-    if ldf is None and os.path.exists(LOG_PATH):
-        ldf = pd.read_csv(LOG_PATH)
-        log_source = "Local api_requests.csv"
-
-    if ldf is not None and not ldf.empty:
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            kpi_card("Total Logged Requests", str(len(ldf)), f"Source: {log_source}", "blue")
-        with c2:
-            kpi_card("Blocked Requests", str(int((~ldf["allowed"].astype(bool)).sum())), "Halted inline", "red")
-        with c3:
-            kpi_card("High-Risk Events", str(int((ldf["risk_category"] == "high").sum())), "Risk score ≥ 0.70", "amber")
-
-        st.write("")
-        fcol1, fcol2 = st.columns([1, 2])
-        with fcol1:
-            risk_filter = st.multiselect(
-                "Filter by risk category",
-                options=sorted(ldf["risk_category"].dropna().unique().tolist()),
-                default=sorted(ldf["risk_category"].dropna().unique().tolist()),
-            )
-        filtered = ldf[ldf["risk_category"].isin(risk_filter)] if risk_filter else ldf
-        st.dataframe(filtered.tail(100).iloc[::-1], width="stretch", hide_index=True)
-    else:
-        st.info("No API logs found yet. Send a prediction request to `/predict` on Render to see live logs here.")
 @st.fragment(run_every="3s")
 def render_live_logs():
     ldf = None
@@ -444,6 +406,7 @@ def render_live_logs():
         st.dataframe(filtered.tail(100).iloc[::-1], width="stretch", hide_index=True)
     else:
         st.info("No API logs found yet. Send a prediction request to `/predict` on Render to see live logs here.")
+
 
 with tab4:
     render_live_logs()
