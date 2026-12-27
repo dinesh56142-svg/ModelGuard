@@ -452,20 +452,50 @@ def render_dashboard():
                 st.caption("Raw session points use request count and request rate; point size reflects repetition. K-Means activates with 3+ sessions.")
             else:
                 features = ["request_count", "max_rate", "max_repetition", "blocked_count"]
-                scaled = StandardScaler().fit_transform(grouped[features])
-                kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
-                grouped["cluster"] = kmeans.fit_predict(scaled)
-                centers = pd.DataFrame(StandardScaler().fit(grouped[features]).inverse_transform(kmeans.cluster_centers_), columns=features)
-                centers["_risk"] = centers["request_count"].rank(method="average") * 0.25 + centers["max_rate"].rank(method="average") * 0.5 + centers["blocked_count"].rank(method="average") * 0.25
-                order = centers["_risk"].sort_values().index.tolist()
-                labels = {order[0]: "low_risk", order[1]: "medium_risk", order[2]: "high_risk"}
-                grouped["cluster_risk_label"] = grouped["cluster"].map(labels)
-                fig_cluster = px.scatter(grouped, x="request_count", y="max_rate", color="cluster_risk_label",
-                                         size="max_repetition", hover_data=["session_id", "blocked_count", "max_repetition"],
-                                         color_discrete_map={"low_risk": COLORS["allow"], "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]})
-                st.plotly_chart(style_plot(fig_cluster, "Live K-Means session risk clusters"), use_container_width=True)
-                st.caption("Clusters sessions by volume, rate, repetition, and blocks. Labels are ordered by normalized rate and risk centroids.")
-                st.dataframe(grouped, use_container_width=True, hide_index=True)
+                distinct_profiles = grouped[features].drop_duplicates()
+                if len(distinct_profiles) < 3:
+                    st.info("Clustering activates only when 3 or more distinct session profiles exist; showing raw live session points.")
+                    fig_raw = px.scatter(grouped, x="request_count", y="max_rate", size="max_repetition",
+                                         hover_data=["session_id", "max_repetition", "blocked_count"])
+                    st.plotly_chart(style_plot(fig_raw, "Live session points"), use_container_width=True)
+                    st.caption("Raw session points use request count and request rate; point size reflects repetition.")
+                else:
+                    scaler = StandardScaler()
+                    scaled = scaler.fit_transform(grouped[features])
+                    kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+                    grouped["cluster"] = kmeans.fit_predict(scaled)
+                    centers = pd.DataFrame(scaler.inverse_transform(kmeans.cluster_centers_), columns=features)
+                    centers["_risk"] = (
+                        centers["request_count"].rank(method="average") * 0.25
+                        + centers["max_rate"].rank(method="average") * 0.5
+                        + centers["blocked_count"].rank(method="average") * 0.25
+                    )
+                    order = centers["_risk"].sort_values().index.tolist()
+                    labels = {order[0]: "low_risk", order[1]: "medium_risk", order[2]: "high_risk"}
+                    grouped["cluster_risk_label"] = grouped["cluster"].map(labels)
+                    fig_cluster = px.scatter(
+                        grouped,
+                        x="request_count",
+                        y="max_rate",
+                        color="cluster_risk_label",
+                        category_orders={"cluster_risk_label": ["low_risk", "medium_risk", "high_risk"]},
+                        size="max_repetition",
+                        hover_data=["session_id", "blocked_count", "max_repetition"],
+                        color_discrete_map={"low_risk": COLORS["allow"], "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]},
+                    )
+                    present_labels = set(grouped["cluster_risk_label"].dropna())
+                    risk_colors = {"low_risk": COLORS["allow"], "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]}
+                    for missing_label in ["low_risk", "medium_risk", "high_risk"]:
+                        if missing_label not in present_labels:
+                            fig_cluster.add_trace(go.Scatter(
+                                x=[None], y=[None], mode="markers",
+                                marker=dict(color=risk_colors[missing_label], size=8),
+                                name=f"{missing_label} (0)",
+                                showlegend=True,
+                            ))
+                    st.plotly_chart(style_plot(fig_cluster, "Live K-Means session risk clusters"), use_container_width=True)
+                    st.caption("Clusters sessions by volume, rate, repetition, and blocks. Labels are ordered by normalized risk centroids.")
+                    st.dataframe(grouped, use_container_width=True, hide_index=True)
 
     with tab4:
         if filtered_logs.empty:
