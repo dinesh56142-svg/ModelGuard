@@ -210,7 +210,7 @@ def test_same_query_at_five_requests_is_monitored():
     assert decision["allowed"] is False
 
 
-def test_same_query_above_five_is_monitored():
+def test_same_query_at_twelve_low_rate_is_blocked():
     policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
     repeated = [1.0] * 30
 
@@ -223,8 +223,26 @@ def test_same_query_above_five_is_monitored():
         )
 
     assert decision["request_count"] == 12
-    assert decision["risk_category"] == "medium"
-    assert decision["defence_action"] == "monitor"
+    assert decision["risk_category"] == "high"
+    assert decision["defence_action"] == "block"
+    assert decision["allowed"] is False
+
+
+def test_ten_low_rate_requests_are_blocked():
+    policy = AdaptiveDefencePolicy(enabled=True, window_seconds=60.0)
+
+    decision = None
+    for i in range(10):
+        decision = policy.evaluate_request(
+            "s_count_ten",
+            [float(i)] * 30,
+            timestamp=900.0 + i * 1.3,
+        )
+
+    assert decision["request_count"] == 10
+    assert decision["request_rate_per_sec"] < 1.0
+    assert decision["risk_category"] == "high"
+    assert decision["defence_action"] == "block"
     assert decision["allowed"] is False
 
 

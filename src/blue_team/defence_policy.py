@@ -90,24 +90,24 @@ class AdaptiveDefencePolicy:
             risk_category = "low"
             defence_action = "allow"
             allowed = True
+        elif stats["request_count"] >= 10 and stats["request_rate_per_sec"] < 1.0:
+            risk_category = "high"
+            defence_action = "block"
+            allowed = False
+            if "request_count_exceeded" not in reasons:
+                reasons.append("request_count_exceeded")
+        elif stats["request_count"] >= 5 and stats["request_count"] < 10 and stats["request_rate_per_sec"] < 1.0:
+            risk_category = "medium"
+            defence_action = "monitor"
+            allowed = False
+            if "request_count_exceeded" not in reasons:
+                reasons.append("request_count_exceeded")
         elif stats["request_count"] > 5 and high_repetition:
             risk_category = "medium"
             defence_action = "monitor"
             allowed = False
             if "high_repetition" not in reasons:
                 reasons.append("high_repetition")
-        elif stats["request_count"] > 10 and stats["request_rate_per_sec"] < 1.0:
-            risk_category = "high"
-            defence_action = "block"
-            allowed = False
-            if "request_count_exceeded" not in reasons:
-                reasons.append("request_count_exceeded")
-        elif stats["request_count"] >= 5 and stats["request_count"] <= 10 and stats["request_rate_per_sec"] < 1.0:
-            risk_category = "medium"
-            defence_action = "monitor"
-            allowed = False
-            if "request_count_exceeded" not in reasons:
-                reasons.append("request_count_exceeded")
         elif risk_score >= 0.70:
             risk_category = "high"
             defence_action = "temporary_block" if stats["request_count"] >= 45 else "block"

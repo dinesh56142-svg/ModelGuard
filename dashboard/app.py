@@ -201,12 +201,11 @@ def normalize_logs(df):
     repetition_mask = (request_counts > 5) & (
         reasons.str.contains("high_repetition") | (repeated_ratios >= 0.40)
     )
+    block_mask = (request_counts >= 10) & (request_rates < 1.0)
     monitor_mask = (
-        (request_counts >= 5)
-        & (request_counts <= 10)
-        & (request_rates < 1.0)
-    ) | repetition_mask
-    block_mask = ((request_counts > 10) & (request_rates < 1.0)) & ~repetition_mask
+        ((request_counts >= 5) & (request_counts < 10) & (request_rates < 1.0))
+        | ((request_counts > 5) & (request_counts < 10) & repetition_mask)
+    )
     df.loc[enabled_mask & block_mask, "defence_action"] = "block"
     df.loc[enabled_mask & block_mask, "allowed"] = False
     df.loc[enabled_mask & monitor_mask & ~block_mask, "defence_action"] = "monitor"
