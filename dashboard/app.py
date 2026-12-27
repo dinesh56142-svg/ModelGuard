@@ -481,10 +481,10 @@ def render_dashboard():
                         category_orders={"cluster_risk_label": ["low_risk", "medium_risk", "high_risk"]},
                         size="max_repetition",
                         hover_data=["session_id", "blocked_count", "max_repetition"],
-                        color_discrete_map={"low_risk": COLORS["allow"], "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]},
+                        color_discrete_map={"low_risk": COLORS["accent"], "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]},
                     )
                     present_labels = set(grouped["cluster_risk_label"].dropna())
-                    risk_colors = {"low_risk": COLORS["allow"], "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]}
+                    risk_colors = {"low_risk": COLORS["accent"], "medium_risk": COLORS["monitor"], "high_risk": COLORS["block"]}
                     for missing_label in ["low_risk", "medium_risk", "high_risk"]:
                         if missing_label not in present_labels:
                             fig_cluster.add_trace(go.Scatter(
